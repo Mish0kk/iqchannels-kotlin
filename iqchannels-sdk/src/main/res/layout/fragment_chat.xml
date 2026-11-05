@@ -238,21 +238,12 @@
                 android:orientation="horizontal"
                 android:visibility="gone">
 
-                <HorizontalScrollView
+                <LinearLayout
+                    android:id="@+id/selectedFilesContent"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:scrollbars="none">
-
-                    <LinearLayout
-                        android:id="@+id/selectedFilesContainer"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:paddingVertical="12dp"
-                        android:paddingStart="16dp" />
-
-                </HorizontalScrollView>
+                    android:orientation="vertical" />
 
                 <ImageButton
                     android:id="@+id/selectedFilesClose"

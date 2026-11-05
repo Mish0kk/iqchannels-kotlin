@@ -40,12 +40,14 @@ import android.widget.CheckBox
 import android.widget.Button
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.PopupMenu
 import android.widget.ProgressBar
 import android.widget.RelativeLayout
+import android.widget.Space
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresApi
@@ -227,6 +229,7 @@ class ChatFragment : Fragment() {
 	private var selectedFilesContainer: LinearLayout? = null
 	private var selectedFilesClose: ImageButton? = null
 	private val selectedFiles: MutableList<File> = mutableListOf()
+	private val pendingSendFiles: MutableList<File> = mutableListOf()
 
 	// Camera and gallery
 	private var cameraTempFile: File? = null
@@ -435,7 +438,7 @@ class ChatFragment : Fragment() {
 					?: ContextCompat.getColor(requireContext(), R.color.white)
 			)
 		}
-		selectedFilesContainer = view.findViewById(R.id.selectedFilesContainer)
+		selectedFilesContainer = view.findViewById(R.id.selectedFilesContent)
 		selectedFilesClose = view.findViewById<ImageButton?>(R.id.selectedFilesClose)?.apply {
 			setOnClickListener { hideSelectedFile() }
 
@@ -1113,10 +1116,20 @@ class ChatFragment : Fragment() {
 	}
 
 	// Messages
+	private fun sendNextPendingFile() {
+		if (pendingSendFiles.isEmpty()) {
+			return
+		}
+
+		val next = pendingSendFiles.removeAt(0)
+		IQChannels.sendFile(next, "", null)
+	}
+
 	private fun clearMessages() {
 		messagesRequest?.cancel()
 		messagesLoaded = false
 		messagesRequest = null
+		pendingSendFiles.clear()
 		adapter?.clear()
 		progress?.visibility = View.GONE
 		refresh?.isRefreshing = false
@@ -1308,6 +1321,7 @@ class ChatFragment : Fragment() {
 
 		adapter?.updated(message)
 		maybeScrollToBottomOnNewMessage()
+		sendNextPendingFile()
 
 		IQLog.d("abctag", "messageUploaded")
 		viewModel.sendNextFile(requireActivity())
@@ -1374,6 +1388,10 @@ class ChatFragment : Fragment() {
 	private fun messageUpdated(message: ChatMessage) {
 		if (messagesRequest == null) {
 			return
+		}
+
+		if (message.Error) {
+			pendingSendFiles.clear()
 		}
 
 		checkDisableFreeText(message)
@@ -1575,11 +1593,29 @@ class ChatFragment : Fragment() {
 		clFile?.visibility = View.GONE
 
 		val density = resources.displayMetrics.density
-		val firstIsImage = context?.contentResolver?.getType(files.first().first)
-			?.startsWith("image/") == true
 
-		if (firstIsImage) {
-			files.take(10).forEach { (uri, _) ->
+		val images = files.filter { (uri, _) ->
+			context?.contentResolver?.getType(uri)?.startsWith("image/") == true
+		}
+		val docs = files.filter { (uri, _) ->
+			context?.contentResolver?.getType(uri)?.startsWith("image/") != true
+		}
+
+		if (images.isNotEmpty()) {
+			val scroll = HorizontalScrollView(requireContext()).apply {
+				layoutParams = LinearLayout.LayoutParams(
+					LinearLayout.LayoutParams.MATCH_PARENT,
+					LinearLayout.LayoutParams.WRAP_CONTENT
+				)
+				isHorizontalScrollBarEnabled = false
+			}
+
+			val strip = LinearLayout(requireContext()).apply {
+				orientation = LinearLayout.HORIZONTAL
+				setPadding((16 * density).toInt(), (12 * density).toInt(), 0, (12 * density).toInt())
+			}
+
+			images.take(10).forEach { (uri, _) ->
 				val thumb = ShapeableImageView(requireContext()).apply {
 					layoutParams = LinearLayout.LayoutParams(
 						(56 * density).toInt(),
@@ -1593,59 +1629,77 @@ class ChatFragment : Fragment() {
 						.build()
 				}
 				thumb.setImageURI(uri)
-				container.addView(thumb)
+				strip.addView(thumb)
 			}
 
-			if (files.size > 10) {
-				container.addView(
+			if (images.size > 10) {
+				strip.addView(
 					TextView(requireContext()).apply {
 						layoutParams = LinearLayout.LayoutParams(
 							LinearLayout.LayoutParams.WRAP_CONTENT,
-							LinearLayout.LayoutParams.MATCH_PARENT
+							LinearLayout.LayoutParams.WRAP_CONTENT
 						).apply {
 							gravity = Gravity.CENTER_VERTICAL
 							marginEnd = (8 * density).toInt()
 						}
-						text = "+ ${files.size - 10}"
+						text = "+ ${images.size - 10}"
 						setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
 						setTextColor(ContextCompat.getColor(requireContext(), R.color.text_color))
 					}
 				)
 			}
-		} else {
+
+			scroll.addView(strip)
+			container.addView(scroll)
+		}
+
+		if (docs.isNotEmpty()) {
 			val row = LinearLayout(requireContext()).apply {
 				orientation = LinearLayout.HORIZONTAL
 				gravity = Gravity.CENTER_VERTICAL
+				setPadding((16 * density).toInt(), (12 * density).toInt(), (16 * density).toInt(), (12 * density).toInt())
 			}
 
 			val icon = ImageView(requireContext()).apply {
-				layoutParams = LinearLayout.LayoutParams((40 * density).toInt(), (40 * density).toInt())
+				layoutParams = LinearLayout.LayoutParams((39 * density).toInt(), (39 * density).toInt()).apply {
+					marginStart = (5 * density).toInt()
+					marginEnd = (10 * density).toInt()
+				}
 				setImageResource(R.drawable.doc_32)
-				IQStyles.iqChannelsStyles?.messageFile?.textFilenameOperator?.color
-					?.getColorInt(requireContext())
-					?.let { imageTintList = ColorStateList.valueOf(it) }
+				imageTintList = ColorStateList.valueOf(
+					ContextCompat.getColor(requireContext(), R.color.other_file_icon)
+				)
 			}
 
 			val texts = LinearLayout(requireContext()).apply {
 				orientation = LinearLayout.VERTICAL
-				layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-					marginStart = (8 * density).toInt()
-				}
+				layoutParams = LinearLayout.LayoutParams(
+					LinearLayout.LayoutParams.WRAP_CONTENT,
+					LinearLayout.LayoutParams.WRAP_CONTENT
+				)
 			}
 
 			val name = TextView(requireContext()).apply {
-				text = files.first().second.name
+				layoutParams = LinearLayout.LayoutParams(
+					LinearLayout.LayoutParams.WRAP_CONTENT,
+					LinearLayout.LayoutParams.WRAP_CONTENT
+				)
+				text = docs.first().second.name
 				maxLines = 2
 				ellipsize = TextUtils.TruncateAt.END
-				applyIQStyles(IQStyles.iqChannelsStyles?.messageFile?.textFilenameOperator)
+				applyIQStyles(IQStyles.iqChannelsStyles?.answer?.textMessage)
 			}
 
 			val size = TextView(requireContext()).apply {
+				layoutParams = LinearLayout.LayoutParams(
+					LinearLayout.LayoutParams.WRAP_CONTENT,
+					LinearLayout.LayoutParams.WRAP_CONTENT
+				)
 				text = android.text.format.Formatter.formatShortFileSize(
-					requireContext(), files.first().second.length()
+					requireContext(), docs.first().second.length()
 				)
 				maxLines = 1
-				applyIQStyles(IQStyles.iqChannelsStyles?.messageFile?.textFileSizeOperator)
+				applyIQStyles(IQStyles.iqChannelsStyles?.answer?.textMessage)
 			}
 
 			texts.addView(name)
@@ -1653,17 +1707,23 @@ class ChatFragment : Fragment() {
 			row.addView(icon)
 			row.addView(texts)
 
-			if (files.size > 1) {
+			row.addView(
+				Space(requireContext()).apply {
+					layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
+				}
+			)
+
+			if (docs.size > 1) {
 				row.addView(
 					TextView(requireContext()).apply {
 						layoutParams = LinearLayout.LayoutParams(
 							LinearLayout.LayoutParams.WRAP_CONTENT,
 							LinearLayout.LayoutParams.WRAP_CONTENT
 						).apply {
-							marginStart = (8 * density).toInt()
+							marginStart = (16 * density).toInt()
 						}
-						text = "+ ${files.size - 1}"
-						applyIQStyles(IQStyles.iqChannelsStyles?.messageFile?.textFilenameOperator)
+						text = "+ ${docs.size - 1}"
+						applyIQStyles(IQStyles.iqChannelsStyles?.answer?.textMessage)
 					}
 				)
 			}
@@ -1764,10 +1824,13 @@ class ChatFragment : Fragment() {
 		}
 
 		if (selectedFiles.size > 1) {
-			IQChannels.sendFile(selectedFiles.first(), text, replyToMessageId)
-			selectedFiles.drop(1).forEach { file ->
-				IQChannels.sendFile(file, "", replyToMessageId)
-			}
+			val files = selectedFiles.toList()
+			selectedFiles.clear()
+
+			pendingSendFiles.clear()
+			pendingSendFiles.addAll(files.drop(1))
+
+			IQChannels.sendFile(files.first(), text, replyToMessageId)
 		} else if (selectedFile != null) {
 			IQChannels.sendFile(selectedFile, text, replyToMessageId)
 		} else {
