@@ -1486,6 +1486,8 @@ object IQChannels {
 		IQLog.d(TAG, "Cleared events")
 	}
 
+	internal var eventsReconnectPending = false
+
 	private fun listenToEvents() {
 		if (eventsRequest != null) {
 			return
@@ -1522,7 +1524,15 @@ object IQChannels {
 					channel,
 					query,
 					object : HttpSseListener<List<ChatEvent>> {
-						override fun onConnected() {}
+						override fun onConnected() {
+							execute {
+								if (eventsReconnectPending) {
+									eventsReconnectPending = false
+									IQLog.i(TAG, "Events stream reconnected, reloading messages")
+									loadMessages(null)
+								}
+							}
+						}
 						override fun onEvent(events: List<ChatEvent>) {
 							execute { eventsReceived(events) }
 						}
@@ -1550,6 +1560,7 @@ object IQChannels {
 			return
 		}
 
+		eventsReconnectPending = true
 		val delaySec = Retry.delaySeconds(eventsAttempt)
 		handler?.postDelayed({ listenToEvents() }, (delaySec * 1000).toLong())
 		IQLog.e(
@@ -1569,6 +1580,8 @@ object IQChannels {
 			IQLog.i(TAG, String.format("Failed to listen to events, exc=%s", e))
 			return
 		}
+
+		eventsReconnectPending = true
 		handler?.postDelayed({ listenToEvents() }, 1000)
 		IQLog.e(TAG, String.format("Failed to listen to events, will retry in 1 seconds, exc=%s", e))
 	}
