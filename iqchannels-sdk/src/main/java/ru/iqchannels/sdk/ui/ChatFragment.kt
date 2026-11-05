@@ -21,13 +21,17 @@ import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.text.TextUtils
 import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.os.Parcelable
+
+import android.util.TypedValue
 import android.provider.MediaStore
 import android.text.Editable
 import android.text.TextWatcher
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -65,6 +69,8 @@ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.model.GlideUrl
 import com.bumptech.glide.load.model.LazyHeaders
+import com.google.android.material.imageview.ShapeableImageView
+import com.google.android.material.shape.ShapeAppearanceModel
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import io.noties.markwon.Markwon
@@ -77,6 +83,7 @@ import java.text.SimpleDateFormat
 import java.util.*
 import java.util.concurrent.TimeoutException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import ru.iqchannels.sdk.IQLog
 import ru.iqchannels.sdk.R
@@ -216,6 +223,10 @@ class ChatFragment : Fragment() {
 	private var sendButton: ImageButton? = null
 	private var clReply: ReplyMessageView? = null
 	private var clFile: FileMessageView? = null
+	private var selectedFilesWrap: LinearLayout? = null
+	private var selectedFilesContainer: LinearLayout? = null
+	private var selectedFilesClose: ImageButton? = null
+	private val selectedFiles: MutableList<File> = mutableListOf()
 
 	// Camera and gallery
 	private var cameraTempFile: File? = null
@@ -417,6 +428,28 @@ class ChatFragment : Fragment() {
 		}
 		clFile = view.findViewById<FileMessageView?>(R.id.file).apply {
 			applyFileStyles()
+		}
+		selectedFilesWrap = view.findViewById<LinearLayout?>(R.id.selectedFilesWrap)?.apply {
+			setBackgroundColor(
+				IQStyles.iqChannelsStyles?.answer?.backgroundTextUpMessage?.getColorInt(requireContext())
+					?: ContextCompat.getColor(requireContext(), R.color.white)
+			)
+		}
+		selectedFilesContainer = view.findViewById(R.id.selectedFilesContainer)
+		selectedFilesClose = view.findViewById<ImageButton?>(R.id.selectedFilesClose)?.apply {
+			setOnClickListener { hideSelectedFile() }
+
+			IQStyles.iqChannelsStyles?.answer?.iconCancel?.let {
+				val glideUrl = GlideUrl(
+					it,
+					LazyHeaders.Builder()
+						.addHeader("Cookie", "client-session=${IQChannels.getCurrentToken()}")
+						.build()
+				)
+				Glide.with(context)
+					.load(glideUrl)
+					.into(this)
+			}
 		}
 
 		// Chat.
@@ -1514,21 +1547,128 @@ class ChatFragment : Fragment() {
 		}
 	}
 
-	private fun onGalleryMutipleFilesResult(uri: Uri) {
-		selectedFile = viewModel.prepareFile(uri, requireActivity())
+	private fun sendMultipleFiles(fileUris: List<Uri>) {
+		lifecycleScope.launch {
+			val prepared = fileUris.take(10).mapNotNull { uri ->
+				viewModel.prepareFile(uri, requireActivity())?.let { uri to it }
+			}
 
-		lifecycleScope.launch(Dispatchers.Main) {
-			clFile?.showSelectedFile(selectedFile)
-			sendButton?.isVisible = true
+			if (prepared.isEmpty()) {
+				return@launch
+			}
+
+			selectedFiles.clear()
+			selectedFiles.addAll(prepared.map { it.second })
+			selectedFile = selectedFiles.first()
+
+			withContext(Dispatchers.Main) {
+				renderSelectedFiles(prepared)
+				sendButton?.isVisible = true
+			}
 		}
 	}
 
-	private fun sendMultipleFiles(fileUris: List<Uri>) {
-		lifecycleScope.launch {
-			viewModel.addMultipleFilesQueue(fileUris.take(10))
-			val uri = viewModel.getNextFileFromQueue()
+	private fun renderSelectedFiles(files: List<Pair<Uri, File>>) {
+		val container = selectedFilesContainer ?: return
+		container.removeAllViews()
+		selectedFilesWrap?.visibility = View.VISIBLE
+		clFile?.visibility = View.GONE
 
-			uri?.let { onGalleryMutipleFilesResult(it) }
+		val density = resources.displayMetrics.density
+		val firstIsImage = context?.contentResolver?.getType(files.first().first)
+			?.startsWith("image/") == true
+
+		if (firstIsImage) {
+			files.take(10).forEach { (uri, _) ->
+				val thumb = ShapeableImageView(requireContext()).apply {
+					layoutParams = LinearLayout.LayoutParams(
+						(56 * density).toInt(),
+						(56 * density).toInt()
+					).apply {
+						marginEnd = (8 * density).toInt()
+					}
+					scaleType = ImageView.ScaleType.CENTER_CROP
+					shapeAppearanceModel = ShapeAppearanceModel.builder()
+						.setAllCornerSizes(8 * density)
+						.build()
+				}
+				thumb.setImageURI(uri)
+				container.addView(thumb)
+			}
+
+			if (files.size > 10) {
+				container.addView(
+					TextView(requireContext()).apply {
+						layoutParams = LinearLayout.LayoutParams(
+							LinearLayout.LayoutParams.WRAP_CONTENT,
+							LinearLayout.LayoutParams.MATCH_PARENT
+						).apply {
+							gravity = Gravity.CENTER_VERTICAL
+							marginEnd = (8 * density).toInt()
+						}
+						text = "+ ${files.size - 10}"
+						setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+						setTextColor(ContextCompat.getColor(requireContext(), R.color.text_color))
+					}
+				)
+			}
+		} else {
+			val row = LinearLayout(requireContext()).apply {
+				orientation = LinearLayout.HORIZONTAL
+				gravity = Gravity.CENTER_VERTICAL
+			}
+
+			val icon = ImageView(requireContext()).apply {
+				layoutParams = LinearLayout.LayoutParams((40 * density).toInt(), (40 * density).toInt())
+				setImageResource(R.drawable.doc_32)
+				IQStyles.iqChannelsStyles?.messageFile?.textFilenameOperator?.color
+					?.getColorInt(requireContext())
+					?.let { imageTintList = ColorStateList.valueOf(it) }
+			}
+
+			val texts = LinearLayout(requireContext()).apply {
+				orientation = LinearLayout.VERTICAL
+				layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+					marginStart = (8 * density).toInt()
+				}
+			}
+
+			val name = TextView(requireContext()).apply {
+				text = files.first().second.name
+				maxLines = 2
+				ellipsize = TextUtils.TruncateAt.END
+				applyIQStyles(IQStyles.iqChannelsStyles?.messageFile?.textFilenameOperator)
+			}
+
+			val size = TextView(requireContext()).apply {
+				text = android.text.format.Formatter.formatShortFileSize(
+					requireContext(), files.first().second.length()
+				)
+				maxLines = 1
+				applyIQStyles(IQStyles.iqChannelsStyles?.messageFile?.textFileSizeOperator)
+			}
+
+			texts.addView(name)
+			texts.addView(size)
+			row.addView(icon)
+			row.addView(texts)
+
+			if (files.size > 1) {
+				row.addView(
+					TextView(requireContext()).apply {
+						layoutParams = LinearLayout.LayoutParams(
+							LinearLayout.LayoutParams.WRAP_CONTENT,
+							LinearLayout.LayoutParams.WRAP_CONTENT
+						).apply {
+							marginStart = (8 * density).toInt()
+						}
+						text = "+ ${files.size - 1}"
+						applyIQStyles(IQStyles.iqChannelsStyles?.messageFile?.textFilenameOperator)
+					}
+				)
+			}
+
+			container.addView(row)
 		}
 	}
 
@@ -1539,6 +1679,9 @@ class ChatFragment : Fragment() {
 
 	private fun hideSelectedFile() {
 		clFile?.visibility = View.GONE
+		selectedFilesWrap?.visibility = View.GONE
+		selectedFilesContainer?.removeAllViews()
+		selectedFiles.clear()
 		sendButton?.isVisible = !sendText?.text.isNullOrEmpty()
 		selectedFile = null
 	}
@@ -1620,7 +1763,12 @@ class ChatFragment : Fragment() {
 			replyToMessageId = replyingMessage?.Id
 		}
 
-		if(selectedFile != null) {
+		if (selectedFiles.size > 1) {
+			IQChannels.sendFile(selectedFiles.first(), text, replyToMessageId)
+			selectedFiles.drop(1).forEach { file ->
+				IQChannels.sendFile(file, "", replyToMessageId)
+			}
+		} else if (selectedFile != null) {
 			IQChannels.sendFile(selectedFile, text, replyToMessageId)
 		} else {
 			IQChannels.send(text, replyToMessageId)

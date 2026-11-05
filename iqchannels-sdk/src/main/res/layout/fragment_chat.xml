@@ -229,6 +229,41 @@
                 android:paddingVertical="15dp"
                 android:visibility="gone" />
 
+            <LinearLayout
+                android:id="@+id/selectedFilesWrap"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_below="@id/file"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:visibility="gone">
+
+                <HorizontalScrollView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:scrollbars="none">
+
+                    <LinearLayout
+                        android:id="@+id/selectedFilesContainer"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:paddingVertical="12dp"
+                        android:paddingStart="16dp" />
+
+                </HorizontalScrollView>
+
+                <ImageButton
+                    android:id="@+id/selectedFilesClose"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_marginHorizontal="12dp"
+                    android:background="?selectableItemBackgroundBorderless"
+                    android:src="@drawable/close_24" />
+
+            </LinearLayout>
+
             <ImageView
                 android:id="@+id/divider"
                 android:layout_width="match_parent"
@@ -254,7 +289,7 @@
                 android:id="@+id/sendText"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_below="@id/file"
+                android:layout_below="@id/selectedFilesWrap"
                 android:layout_marginTop="12dp"
                 android:layout_marginEnd="12dp"
                 android:layout_toLeftOf="@+id/sendButton"

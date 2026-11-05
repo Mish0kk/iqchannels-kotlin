@@ -1,5 +1,5 @@
 # iqchannels-android
-.PHONY: build
+.PHONY: build upload
 
 main: build upload
 
@@ -7,7 +7,7 @@ build:
 	./gradlew -p iqchannels-sdk build
 
 upload:
-	./gradlew -p iqchannels-sdk bintrayUpload
+	./gradlew -p iqchannels-sdk publishIqChannelsSDKPublicationToGitLabPackagesRepository
 
 install:
 	./gradlew install

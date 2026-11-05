@@ -122,7 +122,10 @@ class IQAppActivity :
 			TestingType.SingleChat -> {
 				IQChannels.configure(
 					this,
-					IQChannelsConfig(address, channels, chatToOpen, true, UIOptions(true))
+					IQChannelsConfig(
+						address, channels, chatToOpen, true, true,
+						uiOptions = UIOptions(true)
+					)
 				)
 				token = preferences?.getString("anonymous_token", null)
 				if (token != null && token?.isEmpty() == false) {
@@ -196,7 +199,10 @@ class IQAppActivity :
 
 				IQChannels.configure(
 					this,
-					IQChannelsConfig(address, channels, chatToOpen, true, UIOptions(true))
+					IQChannelsConfig(
+						address, channels, chatToOpen, true, true,
+						uiOptions = UIOptions(true)
+					)
 				)
 				IQChannels.login("101")
 
@@ -236,7 +242,9 @@ class IQAppActivity :
 							context = this,
 							config = IQChannelsConfig2(
 								address = address,
-								channels = channels.toList()
+								channels = channels.toList(),
+								true,
+								true
 							),
 							credentials = "101"
 						)
