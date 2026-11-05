@@ -99,6 +99,7 @@ object IQChannels {
 	// Auth
 	var auth: ClientAuth? = null
 		private set
+	@Volatile
 	var authRequest: HttpRequest? = null
 		private set
 	var authFailed: Boolean = false
@@ -361,21 +362,30 @@ object IQChannels {
 			return
 		}
 
+		var request: HttpRequest? = null
 		val callback: HttpCallback<ClientAuth> = object : HttpCallback<ClientAuth> {
 			override fun onResult(result: ClientAuth?) {
+				if (request != null && authRequest !== request) {
+					IQLog.i(TAG, "Ignoring stale auth result, the request was cancelled")
+					return
+				}
 				result?.let {
 					execute { authComplete(result) }
 				}
 			}
 
 			override fun onException(exception: Exception) {
+				if (request != null && authRequest !== request) {
+					IQLog.i(TAG, "Ignoring stale auth exception, the request was cancelled")
+					return
+				}
 				execute { authException(exception) }
 			}
 		}
 
 		client?.let { client ->
 			authAttempt++
-			authRequest = if (credentials != null) {
+			request = if (credentials != null) {
 				config?.chatToOpen?.let { channel ->
 					credentials?.let { credentials ->
 						client.clientsIntegrationAuth(credentials, channel, callback)
@@ -386,6 +396,7 @@ object IQChannels {
 					client.clientsAuth(it, callback)
 				}
 			}
+			authRequest = request
 
 			IQLog.i(TAG, String.format("Authenticating, attempt=%d", authAttempt))
 			for (listener in listeners) {
@@ -396,8 +407,15 @@ object IQChannels {
 
 	private suspend fun auth2(): ClientAuth = suspendCoroutine { continuation ->
 
+		var request: HttpRequest? = null
 		val callback: HttpCallback<ClientAuth> = object : HttpCallback<ClientAuth> {
 			override fun onResult(result: ClientAuth?) {
+				if (request != null && authRequest !== request) {
+					continuation.resumeWithException(
+						CancellationException("Auth request was cancelled")
+					)
+					return
+				}
 				result?.let {
 					authFailed = false
 					continuation.resume(it)
@@ -405,6 +423,12 @@ object IQChannels {
 			}
 
 			override fun onException(exception: Exception) {
+				if (request != null && authRequest !== request) {
+					continuation.resumeWithException(
+						CancellationException("Auth request was cancelled")
+					)
+					return
+				}
 				authFailed = true
 				continuation.resumeWithException(exception)
 			}
@@ -412,7 +436,7 @@ object IQChannels {
 
 		client?.let { client ->
 			authAttempt++
-			authRequest = if (credentials != null) {
+			request = if (credentials != null) {
 				config?.chatToOpen?.let { channel ->
 					credentials?.let { credentials ->
 						client.clientsIntegrationAuth(credentials, channel, callback)
@@ -423,6 +447,7 @@ object IQChannels {
 					client.clientsAuth(it, callback)
 				}
 			}
+			authRequest = request
 
 			IQLog.i(TAG, String.format("Authenticating, attempt=%d", authAttempt))
 		}
@@ -520,20 +545,30 @@ object IQChannels {
 			return
 		}
 
+		var request: HttpRequest? = null
 		val callback: HttpCallback<ClientAuth> = object : HttpCallback<ClientAuth> {
 			override fun onResult(result: ClientAuth?) {
+				if (request != null && authRequest !== request) {
+					IQLog.i(TAG, "Ignoring stale anonymous auth result, the request was cancelled")
+					return
+				}
 				result?.let {
 					execute { authComplete(result) }
 				}
 			}
 
 			override fun onException(exception: Exception) {
+				if (request != null && authRequest !== request) {
+					IQLog.i(TAG, "Ignoring stale anonymous auth exception, the request was cancelled")
+					return
+				}
 				execute { authAnonymousException(exception) }
 			}
 		}
 
 		authAttempt++
-		authRequest = token?.let { client?.clientsAuth(it, callback) }
+		request = token?.let { client?.clientsAuth(it, callback) }
+		authRequest = request
 		IQLog.i(TAG, String.format("Authenticating anonymous, attempt=%d", authAttempt))
 		for (listener in listeners) {
 			execute { listener.authenticating() }
