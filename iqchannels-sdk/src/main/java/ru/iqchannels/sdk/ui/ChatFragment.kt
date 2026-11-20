@@ -1986,9 +1986,13 @@ class ChatFragment : Fragment() {
 			}
 		}
 
+		private var activeCopyPopup: PopupMenu? = null
+
 		override fun onMessageLongClick(message: ChatMessage, anchor: View) {
 			if (!message.System) {
 				message.Text?.let { text ->
+					activeCopyPopup?.dismiss()
+
 					val popup = PopupMenu(anchor.context, anchor)
 
 					popup.menu.add(0, 1, 1, IQChannelsLanguage.iqChannelsLanguage.copy)
@@ -2017,6 +2021,13 @@ class ChatFragment : Fragment() {
 						}
 					}
 
+					popup.setOnDismissListener {
+						if (activeCopyPopup === popup) {
+							activeCopyPopup = null
+						}
+					}
+
+					activeCopyPopup = popup
 					popup.show()
 				}
 			}
