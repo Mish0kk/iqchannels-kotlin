@@ -837,7 +837,7 @@ internal class OtherMessageViewHolder(
 			}
 
 
-			val imageUrl = file.ImagePreviewUrl
+			val imageUrl = file.imageUrl ?: file.ImagePreviewUrl
 			if (imageUrl != null) {
 				val size = Utils.computeImageSizeFromFile(file, rootViewDimens, false)
 				otherImageFrame.visibility = View.VISIBLE

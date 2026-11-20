@@ -518,7 +518,7 @@ internal class MyMessageViewHolder(
 
 			myUpload.visibility = View.GONE
 			val file = message.File
-			val imageUrl = file?.ImagePreviewUrl
+			val imageUrl = file?.imageUrl ?: file?.ImagePreviewUrl
 			if (imageUrl != null) {
 				val size = Utils.computeImageSizeFromFile(file, rootViewDimens, true)
 
