@@ -1678,10 +1678,10 @@ class ChatFragment : Fragment() {
 
 			val texts = LinearLayout(requireContext()).apply {
 				orientation = LinearLayout.VERTICAL
-				layoutParams = LinearLayout.LayoutParams(
-					LinearLayout.LayoutParams.WRAP_CONTENT,
-					LinearLayout.LayoutParams.WRAP_CONTENT
-				)
+				layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+					marginStart = (8 * density).toInt()
+					marginEnd = (8 * density).toInt()
+				}
 			}
 
 			val name = TextView(requireContext()).apply {
@@ -1704,6 +1704,7 @@ class ChatFragment : Fragment() {
 					requireContext(), docs.first().second.length()
 				)
 				maxLines = 1
+				ellipsize = TextUtils.TruncateAt.END
 				applyIQStyles(IQStyles.iqChannelsStyles?.answer?.textMessage)
 			}
 
@@ -1712,12 +1713,6 @@ class ChatFragment : Fragment() {
 			row.addView(icon)
 			row.addView(texts)
 
-			row.addView(
-				Space(requireContext()).apply {
-					layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
-				}
-			)
-
 			if (docs.size > 1) {
 				row.addView(
 					TextView(requireContext()).apply {
@@ -1725,9 +1720,11 @@ class ChatFragment : Fragment() {
 							LinearLayout.LayoutParams.WRAP_CONTENT,
 							LinearLayout.LayoutParams.WRAP_CONTENT
 						).apply {
-							marginStart = (16 * density).toInt()
+							marginStart = (8 * density).toInt()
+							marginEnd = (8 * density).toInt()
 						}
 						text = "+ ${docs.size - 1}"
+						maxLines = 1
 						applyIQStyles(IQStyles.iqChannelsStyles?.answer?.textMessage)
 					}
 				)
