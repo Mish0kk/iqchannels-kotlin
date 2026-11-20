@@ -781,8 +781,6 @@ internal class OtherMessageViewHolder(
 	) {
 		binding.apply {
 			MultiFilesView.clear(otherFileTexts)
-			tvOtherFileName.visibility = View.VISIBLE
-			tvOtherFileSize.visibility = View.VISIBLE
 			val text = message.Text
 			if (!text.isNullOrEmpty()) {
 				clTexts.visibility = View.VISIBLE
@@ -844,6 +842,10 @@ internal class OtherMessageViewHolder(
 				val size = Utils.computeImageSizeFromFile(file, rootViewDimens, false)
 				otherImageFrame.visibility = View.VISIBLE
 
+				tvOtherFileName.visibility = View.GONE
+				tvOtherFileSize.visibility = View.GONE
+				ivFile.visibility = View.GONE
+
 				val withText = !text.isNullOrEmpty()
 
 				otherImageFrame.layoutParams.width = size[0]
@@ -893,6 +895,7 @@ internal class OtherMessageViewHolder(
 				clTexts.visibility = View.VISIBLE
 
 				tvOtherFileName.visibility = View.VISIBLE
+				tvOtherFileSize.visibility = View.VISIBLE
 				ivFile.visibility = View.VISIBLE
 				tvOtherFileName.text = file.Name
 				if (file.Size > 0) {

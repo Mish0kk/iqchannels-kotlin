@@ -51,7 +51,7 @@ internal object MultiFilesView {
 				orientation = LinearLayout.HORIZONTAL
 				gravity = android.view.Gravity.CENTER_VERTICAL
 				layoutParams = LinearLayout.LayoutParams(
-					LinearLayout.LayoutParams.WRAP_CONTENT,
+					LinearLayout.LayoutParams.MATCH_PARENT,
 					LinearLayout.LayoutParams.WRAP_CONTENT
 				)
 				setPadding(0, pad8 / 2, 0, pad8 / 2)
@@ -65,10 +65,7 @@ internal object MultiFilesView {
 
 			val texts = LinearLayout(context).apply {
 				orientation = LinearLayout.VERTICAL
-				layoutParams = LinearLayout.LayoutParams(
-					LinearLayout.LayoutParams.WRAP_CONTENT,
-					LinearLayout.LayoutParams.WRAP_CONTENT
-				)
+				layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
 				setPadding(pad8, 0, 0, 0)
 			}
 
@@ -76,7 +73,7 @@ internal object MultiFilesView {
 				text = file.Name ?: file.Id
 				textSize = 16f
 				maxLines = 2
-				maxWidth = (246 * density).toInt()
+				ellipsize = android.text.TextUtils.TruncateAt.END
 				setTextColor(
 					if (isMy) {
 						ContextCompat.getColor(context, R.color.my_text_color)
