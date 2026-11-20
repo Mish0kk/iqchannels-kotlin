@@ -17,4 +17,10 @@ internal object Retry {
 			else -> 30
 		}
 	}
+
+	fun jitteredDelayMillis(attempt: Int): Long {
+		val base = delaySeconds(attempt) * 1000.0
+		val jitter = base * 0.25 * (Math.random() * 2.0 - 1.0)
+		return Math.round(base + jitter)
+	}
 }

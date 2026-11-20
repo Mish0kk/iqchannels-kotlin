@@ -41,6 +41,7 @@ class HttpRequest {
 		private const val CONNECT_TIMEOUT_MILLIS = 15000
 		private const val POST_READ_TIMEOUT_MILLIS = 15000
 		private const val SSE_READ_TIMEOUT_MILLIS = 60000
+		private const val SSE_WATCHDOG_TIMEOUT_MILLIS = 60000L
 		private const val TAG = "iqchannels.http"
 		private val UTF8 = Charset.forName("UTF-8")
 	}
@@ -518,15 +519,31 @@ class HttpRequest {
 			d(TAG, String.format("SSE connected to %s", url))
 			listener.onConnected()
 			var reader: HttpSseReader? = null
+			var firstPingSeen = false
+			val watchdog = SseWatchdog(SSE_WATCHDOG_TIMEOUT_MILLIS) {
+				conn?.disconnect()
+			}
 			try {
 				reader = HttpSseReader(BufferedReader(InputStreamReader(conn.inputStream)))
 				while (true) {
 					val sseEvent = reader.readEvent() ?: break
+					watchdog.reset()
+
+					if (sseEvent.name == "ping") {
+						if (!firstPingSeen) {
+							firstPingSeen = true
+							conn.readTimeout = 0
+							watchdog.arm()
+						}
+						continue
+					}
+
 					if (gson == null) throw Exception("Gson is null")
 					val event = gson.fromJson<Response<T>>(sseEvent.data, eventType.type)
 					listener.onEvent(event)
 				}
 			} finally {
+				watchdog.close()
 				reader?.close()
 			}
 		} finally {

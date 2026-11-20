@@ -1023,12 +1023,12 @@ object IQChannels {
 			return
 		}
 
-		val delaySec = Retry.delaySeconds(advancedUnreadEventsAttempt)
-		handler?.postDelayed({ listenToAdvancedUnread() }, (delaySec * 1000).toLong())
+		val delayMillis = Retry.jitteredDelayMillis(advancedUnreadEventsAttempt)
+		handler?.postDelayed({ listenToAdvancedUnread() }, delayMillis)
 		IQLog.e(
 			TAG, String.format(
-				"Failed to listen to advancedUnreadEvents, will retry in %d seconds, exc=%s",
-				delaySec, e
+				"Failed to listen to advancedUnreadEvents, will retry in %.1f seconds, exc=%s",
+				delayMillis / 1000.0, e
 			)
 		)
 	}
@@ -1596,12 +1596,12 @@ object IQChannels {
 		}
 
 		eventsReconnectPending = true
-		val delaySec = Retry.delaySeconds(eventsAttempt)
-		handler?.postDelayed({ listenToEvents() }, (delaySec * 1000).toLong())
+		val delayMillis = Retry.jitteredDelayMillis(eventsAttempt)
+		handler?.postDelayed({ listenToEvents() }, delayMillis)
 		IQLog.e(
 			TAG, String.format(
-				"Failed to listen to events, will retry in %d seconds, exc=%s",
-				delaySec, e
+				"Failed to listen to events, will retry in %.1f seconds, exc=%s",
+				delayMillis / 1000.0, e
 			)
 		)
 	}
