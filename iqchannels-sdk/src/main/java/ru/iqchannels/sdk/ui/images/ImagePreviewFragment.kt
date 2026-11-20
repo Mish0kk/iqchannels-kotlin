@@ -40,6 +40,7 @@ import kotlinx.coroutines.withContext
 import ru.iqchannels.sdk.IQLog
 import ru.iqchannels.sdk.R
 import ru.iqchannels.sdk.app.IQChannels
+import ru.iqchannels.sdk.app.SecureDialogController
 import ru.iqchannels.sdk.localization.IQChannelsLanguage
 
 class ImagePreviewFragment : DialogFragment() {
@@ -81,6 +82,11 @@ class ImagePreviewFragment : DialogFragment() {
 
 	override fun getTheme(): Int {
 		return R.style.Theme_ImagePreview
+	}
+
+	override fun onStart() {
+		super.onStart()
+		dialog?.window?.let { SecureDialogController.apply(it) }
 	}
 
 	override fun onCreateView(

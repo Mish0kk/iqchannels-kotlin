@@ -44,6 +44,9 @@
             android:id="@+id/nav_listen_to_new_unread"
             android:title="Listen to advanced unread"/>
         <item
+            android:id="@+id/nav_toggle_screenshots"
+            android:title="Запрет скриншотов: ВЫКЛ"/>
+        <item
             android:id="@+id/toggle_log_view"
             android:title="Toggle log view"/>
         <item

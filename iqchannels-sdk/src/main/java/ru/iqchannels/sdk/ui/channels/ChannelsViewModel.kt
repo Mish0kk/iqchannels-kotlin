@@ -74,6 +74,7 @@ class ChannelsViewModel : ViewModel() {
 				channels =  IQChannelsConfigRepository.config?.channels,
 				chatToOpen = channel.id,
 				disableSSLValidation = IQChannelsConfigRepository.config?.disableSSLValidation ?: false,
+								disableScreenshots = IQChannelsConfigRepository.config?.disableScreenshots ?: false,
 				uiOptions = IQChannelsConfigRepository.config?.uiOptions ?: UIOptions()
 			)
 		)

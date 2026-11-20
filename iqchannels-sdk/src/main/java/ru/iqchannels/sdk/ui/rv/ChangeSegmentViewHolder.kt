@@ -70,6 +70,7 @@ internal class ChangeSegmentViewHolder(
 				message.TransferToChannel?.Name,
 				false,
 				IQChannels.config?.disableSSLValidation ?: false,
+				IQChannels.config?.disableScreenshots ?: false,
 				UIOptions(true))
 		)
 		IQChannels.login(IQChannels.credentials ?: "")

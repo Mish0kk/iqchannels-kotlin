@@ -92,6 +92,7 @@ import ru.iqchannels.sdk.R
 import ru.iqchannels.sdk.app.Callback
 import ru.iqchannels.sdk.app.Cancellable
 import ru.iqchannels.sdk.app.IQChannels
+import ru.iqchannels.sdk.app.SecureScreenController
 import ru.iqchannels.sdk.app.IQChannels.auth
 import ru.iqchannels.sdk.app.IQChannels.chatSubtitleFlow
 import ru.iqchannels.sdk.app.IQChannels.chatTypingFlow
@@ -1008,6 +1009,8 @@ class ChatFragment : Fragment() {
 	override fun onStart() {
 		super.onStart()
 
+		SecureScreenController.acquire(activity?.window)
+
 		iqchannelsListenerCancellable = IQChannels.addListener(object : IQChannelsListener {
 			override fun authenticating() {
 				signupError?.text = ""
@@ -1056,6 +1059,8 @@ class ChatFragment : Fragment() {
 
 	override fun onStop() {
 		super.onStop()
+
+		SecureScreenController.release(activity?.window)
 
 		if (iqchannelsListenerCancellable != null) {
 			iqchannelsListenerCancellable?.cancel()

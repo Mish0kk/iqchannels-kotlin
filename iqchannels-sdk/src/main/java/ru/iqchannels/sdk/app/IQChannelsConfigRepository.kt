@@ -51,6 +51,7 @@ internal object IQChannelsConfigRepository {
 								config.channels,
 								channel,
 								disableSSLValidation = config.disableSSLValidation,
+								disableScreenshots = config.disableScreenshots,
 								uiOptions = config.uiOptions
 							)
 						)
@@ -104,6 +105,7 @@ internal object IQChannelsConfigRepository {
 								config.channels,
 								defaultChannel.id,
 								disableSSLValidation = config.disableSSLValidation,
+								disableScreenshots = config.disableScreenshots,
 								uiOptions = config.uiOptions
 							)
 						)

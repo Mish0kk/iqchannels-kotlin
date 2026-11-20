@@ -24,6 +24,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import ru.iqchannels.sdk.R
 import ru.iqchannels.sdk.app.IQChannels
+import ru.iqchannels.sdk.app.SecureDialogController
 import ru.iqchannels.sdk.download.FileDownloader.saveFileToDownloads
 import ru.iqchannels.sdk.localization.IQChannelsLanguage
 import ru.iqchannels.sdk.ui.Colors.textColor
@@ -65,6 +66,9 @@ class FileActionsChooseFragment : BottomSheetDialogFragment() {
 	@RequiresApi(Build.VERSION_CODES.Q)
 	override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
 		super.onViewCreated(view, savedInstanceState)
+
+		dialog?.window?.let { SecureDialogController.apply(it) }
+
 		val tvOpenFile = view.findViewById<TextView>(R.id.tv_open_file)
 		tvOpenFile?.text = "Open file"
 		val tvSaveFile = view.findViewById<TextView>(R.id.tv_save_file)

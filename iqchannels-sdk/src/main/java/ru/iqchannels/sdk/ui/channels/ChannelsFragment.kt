@@ -16,6 +16,7 @@ import com.google.gson.reflect.TypeToken
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import ru.iqchannels.sdk.IQLog
+import ru.iqchannels.sdk.app.SecureScreenController
 import ru.iqchannels.sdk.styling.IQChannelsStyles
 import ru.iqchannels.sdk.styling.IQStyles
 import ru.iqchannels.sdk.ui.ChatFragment
@@ -64,6 +65,8 @@ class ChannelsFragment : Fragment() {
 		super.onViewCreated(view, savedInstanceState)
 		val navBarEnabled = requireArguments().getBoolean(ARG_NAV_BAR_ENABLED)
 
+		SecureScreenController.acquire(activity?.window)
+
 		viewModel.events
 			.flowWithLifecycle(lifecycle, Lifecycle.State.CREATED)
 			.onEach {
@@ -90,5 +93,10 @@ class ChannelsFragment : Fragment() {
 			.launchIn(viewLifecycleOwner.lifecycleScope)
 
 		viewModel.onViewCreated()
+	}
+
+	override fun onDestroyView() {
+		SecureScreenController.release(activity?.window)
+		super.onDestroyView()
 	}
 }

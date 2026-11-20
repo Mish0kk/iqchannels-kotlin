@@ -26,6 +26,7 @@ class IQChannelsConfig2 @JvmOverloads constructor(
 	val channels: List<String>,
 	logging: Boolean = true,
 	val disableSSLValidation: Boolean = false,
+	val disableScreenshots: Boolean = false,
 	val uiOptions: UIOptions = UIOptions(),
 ) {
 
