@@ -69,17 +69,37 @@
                         android:layout_height="150dp"
                         android:layout_alignParentRight="true">
 
-                        <ProgressBar
-                            android:layout_width="16dp"
-                            android:layout_height="16dp"
-                            android:layout_gravity="center"
-                            android:indeterminate="true" />
-
                         <ImageView
                             android:id="@+id/myImageSrc"
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
                             tools:ignore="ContentDescription" />
+
+                        <FrameLayout
+                            android:id="@+id/myImgUploadOverlay"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="center"
+                            android:background="@drawable/bg_img_status"
+                            android:padding="8dp"
+                            android:visibility="gone">
+
+                            <com.google.android.material.progressindicator.CircularProgressIndicator
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:indeterminate="true"
+                                android:progress="50"
+                                app:indicatorColor="@color/my_text_color"
+                                app:indicatorSize="32dp"
+                                app:trackThickness="2dp" />
+
+                            <ImageView
+                                android:layout_width="16dp"
+                                android:layout_height="16dp"
+                                android:layout_gravity="center"
+                                android:src="@drawable/close_16" />
+
+                        </FrameLayout>
 
                         <!-- Flags -->
                         <LinearLayout
@@ -272,7 +292,7 @@
                             app:layout_constrainedWidth="true"
                             app:layout_constraintEnd_toEndOf="parent"
                             app:layout_constraintHorizontal_bias="0"
-                            app:layout_constraintStart_toEndOf="@id/barrier_icon_file"
+                            app:layout_constraintStart_toStartOf="parent"
                             app:layout_constraintTop_toBottomOf="@+id/my_file_texts"
                             tools:text="Message Text" />
 

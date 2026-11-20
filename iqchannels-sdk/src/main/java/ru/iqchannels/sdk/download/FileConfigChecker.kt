@@ -21,10 +21,10 @@ internal object FileConfigChecker {
 		val tempDir = context.tempDir() ?: return files
 		val res = mutableListOf<Uri>()
 
-		files.forEach { uri ->
-			val filenameFromUri = getFilenameFromUri(context, uri)
+		for (uri in files) {
+			val filenameFromUri = getFilenameFromUri(context, uri) ?: continue
 			val ext = filenameFromUri.substring(filenameFromUri.lastIndexOf(".") + 1).lowercase()
-			val file = FileUtils.createGalleryTempFile(context, uri, ext, tempDir)
+			val file = FileUtils.createGalleryTempFile(context, uri, ext, tempDir) ?: continue
 			checkFile(context, file, ext, childFragmentManager)?.let {
 				res.add(uri)
 			}

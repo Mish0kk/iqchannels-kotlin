@@ -14,6 +14,7 @@ import android.text.util.Linkify
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import androidx.constraintlayout.widget.ConstraintLayout
 import android.view.textclassifier.TextClassificationManager
 import android.view.textclassifier.TextLinks
 import android.widget.ImageButton
@@ -33,6 +34,7 @@ import com.bumptech.glide.load.resource.bitmap.GranularRoundedCorners
 import io.noties.markwon.Markwon
 import java.text.DateFormat
 import java.text.DecimalFormat
+import ru.iqchannels.sdk.IQLog
 import ru.iqchannels.sdk.R
 import ru.iqchannels.sdk.applyIQStyles
 import ru.iqchannels.sdk.databinding.ItemOtherMessageBinding
@@ -248,11 +250,16 @@ internal class OtherMessageViewHolder(
 				rvCardButtons.visibility = View.GONE
 				ratingPoll.root.visibility = View.GONE
 				changeSegment.root.visibility = View.GONE
-			}
 
-			otherText.setOnLongClickListener {
-				itemClickListener.onMessageLongClick(message, otherText)
-				true
+				(otherFileTexts.layoutParams as? ConstraintLayout.LayoutParams)?.let { params ->
+					params.width = ConstraintLayout.LayoutParams.WRAP_CONTENT
+					otherFileTexts.layoutParams = params
+				}
+
+				(otherText.layoutParams as? ConstraintLayout.LayoutParams)?.let { params ->
+					params.width = ConstraintLayout.LayoutParams.WRAP_CONTENT
+					otherText.layoutParams = params
+				}
 			}
 
 			val file = message.File
@@ -847,6 +854,19 @@ internal class OtherMessageViewHolder(
 				ivFile.visibility = View.GONE
 
 				val withText = !text.isNullOrEmpty()
+				if (withText) {
+					clTexts.setPadding(
+						clTexts.paddingLeft,
+						0,
+						clTexts.paddingRight,
+						clTexts.paddingBottom
+					)
+
+					(otherText.layoutParams as? ConstraintLayout.LayoutParams)?.let { params ->
+						params.width = ConstraintLayout.LayoutParams.MATCH_CONSTRAINT
+						otherText.layoutParams = params
+					}
+				}
 
 				otherImageFrame.layoutParams.width = size[0]
 				otherImageFrame.layoutParams.height = size[1]
@@ -893,6 +913,17 @@ internal class OtherMessageViewHolder(
 			} else {
 				otherImageFrame.visibility = View.GONE
 				clTexts.visibility = View.VISIBLE
+				clTexts.setPadding(
+					clTexts.paddingLeft,
+					UiUtils.toPx(8),
+					clTexts.paddingRight,
+					clTexts.paddingBottom
+				)
+
+				(otherFileTexts.layoutParams as? ConstraintLayout.LayoutParams)?.let { params ->
+					params.width = ConstraintLayout.LayoutParams.WRAP_CONTENT
+					otherFileTexts.layoutParams = params
+				}
 
 				tvOtherFileName.visibility = View.VISIBLE
 				tvOtherFileSize.visibility = View.VISIBLE
@@ -931,6 +962,12 @@ internal class OtherMessageViewHolder(
 	) {
 		otherImageFrame.visibility = View.GONE
 		clTexts.visibility = View.VISIBLE
+		clTexts.setPadding(
+			clTexts.paddingLeft,
+			UiUtils.toPx(8),
+			clTexts.paddingRight,
+			clTexts.paddingBottom
+		)
 		otherText.visibility = View.VISIBLE
 		otherText.setTextColor(
 			ContextCompat.getColor(root.context, colorRes)

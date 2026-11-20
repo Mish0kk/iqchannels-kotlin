@@ -1023,6 +1023,7 @@ object IQChannels {
 			return
 		}
 
+		val delaySec = Retry.delaySeconds(advancedUnreadEventsAttempt)
 		val delayMillis = Retry.jitteredDelayMillis(advancedUnreadEventsAttempt)
 		handler?.postDelayed({ listenToAdvancedUnread() }, delayMillis)
 		IQLog.e(
@@ -1847,7 +1848,7 @@ object IQChannels {
 		user.Online = true
 		user.Id = 1
 		val message = ChatMessage(user, localId)
-		message.Text = "2.5.0"
+		message.Text = "2.5.1"
 		messages?.add(message)
 		for (listener in messageListeners) {
 			execute {

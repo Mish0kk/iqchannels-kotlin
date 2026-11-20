@@ -92,7 +92,6 @@ import ru.iqchannels.sdk.R
 import ru.iqchannels.sdk.app.Callback
 import ru.iqchannels.sdk.app.Cancellable
 import ru.iqchannels.sdk.app.IQChannels
-import ru.iqchannels.sdk.app.SecureScreenController
 import ru.iqchannels.sdk.app.IQChannels.auth
 import ru.iqchannels.sdk.app.IQChannels.chatSubtitleFlow
 import ru.iqchannels.sdk.app.IQChannels.chatTypingFlow
@@ -102,6 +101,7 @@ import ru.iqchannels.sdk.app.IQChannels.getBlocker
 import ru.iqchannels.sdk.app.IQChannels.isAnonim
 import ru.iqchannels.sdk.app.IQChannels.isInfoChat
 import ru.iqchannels.sdk.app.IQChannelsConfig
+import ru.iqchannels.sdk.app.SecureScreenController
 import ru.iqchannels.sdk.app.UIOptions
 import ru.iqchannels.sdk.app.IQChannelsConfigRepository
 import ru.iqchannels.sdk.app.IQChannelsListener
@@ -1497,17 +1497,24 @@ class ChatFragment : Fragment() {
 
 	// Attach
 	private fun showAttachChooser() {
+		val permissions = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+			arrayOf(
+				Manifest.permission.READ_MEDIA_IMAGES,
+				Manifest.permission.READ_MEDIA_VIDEO
+			)
+		} else {
+			arrayOf(
+				Manifest.permission.READ_EXTERNAL_STORAGE,
+				Manifest.permission.WRITE_EXTERNAL_STORAGE
+			)
+		}
+
 		if (ContextCompat.checkSelfPermission(
 				requireContext(),
-				Manifest.permission.READ_EXTERNAL_STORAGE
+				permissions.first()
 			) == PackageManager.PERMISSION_DENIED
 		) {
-			requestAllPermissions.launch(
-				arrayOf(
-					Manifest.permission.READ_EXTERNAL_STORAGE,
-					Manifest.permission.WRITE_EXTERNAL_STORAGE
-				)
-			)
+			requestAllPermissions.launch(permissions)
 
 			return
 		}
@@ -1879,6 +1886,7 @@ class ChatFragment : Fragment() {
 				channels = IQChannelsConfigRepository.config?.channels,
 				chatToOpen = channel,
 				disableSSLValidation = IQChannelsConfigRepository.config?.disableSSLValidation ?: false,
+								disableScreenshots = IQChannelsConfigRepository.config?.disableScreenshots ?: false,
 				uiOptions = IQChannelsConfigRepository.config?.uiOptions ?: UIOptions()
 			)
 		)

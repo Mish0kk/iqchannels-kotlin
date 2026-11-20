@@ -1,7 +1,11 @@
 package ru.iqchannels.sdk.ui.rv
 
+import android.app.Activity
 import android.content.res.Resources
+import android.graphics.BitmapFactory
 import android.graphics.drawable.GradientDrawable
+import android.net.Uri
+import android.webkit.MimeTypeMap
 import android.os.Build
 import android.text.Html
 import android.text.SpannableString
@@ -14,6 +18,7 @@ import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.constraintlayout.widget.ConstraintLayout
 import android.view.WindowManager
 import android.view.animation.AnimationUtils
 import android.view.textclassifier.TextClassificationManager
@@ -34,6 +39,7 @@ import com.bumptech.glide.load.resource.bitmap.RoundedCorners
 import java.text.DateFormat
 import java.text.DecimalFormat
 import kotlin.math.roundToInt
+import ru.iqchannels.sdk.IQLog
 import ru.iqchannels.sdk.R
 import ru.iqchannels.sdk.applyIQStyles
 import ru.iqchannels.sdk.databinding.ItemMyMessageBinding
@@ -90,6 +96,7 @@ internal class MyMessageViewHolder(
 		}
 
 		myUpload.setOnClickListener { adapter.onUploadCancelClicked(bindingAdapterPosition) }
+		myImgUploadOverlay.setOnClickListener { adapter.onUploadCancelClicked(bindingAdapterPosition) }
 
 		// Time
 		if (message.Sending) {
@@ -126,6 +133,17 @@ internal class MyMessageViewHolder(
 				?.let {
 					myMsgContainer.setBackgroundDrawable(it, R.drawable.my_msg_bg)
 				}
+
+			myText.setTextColor(
+				ContextCompat.getColor(
+					root.context,
+					R.color.my_text_color
+				)
+			)
+
+			myText.applyIQStyles(
+				IQStyles.iqChannelsStyles?.messages?.textClient
+			)
 
 			myDate.applyIQStyles(IQStyles.iqChannelsStyles?.messages?.textTimeClient)
 
@@ -172,34 +190,113 @@ internal class MyMessageViewHolder(
 			tvMyFileName.visibility = View.GONE
 			tvMyFileSize.visibility = View.GONE
 			ivFile.isVisible = false
+			myFileTexts.visibility = View.GONE
+			myImgUploadOverlay.isVisible = false
+
+			(myText.layoutParams as? ConstraintLayout.LayoutParams)?.let { params ->
+				params.width = ConstraintLayout.LayoutParams.WRAP_CONTENT
+				myText.layoutParams = params
+			}
+
+			(myFileTexts.layoutParams as? ConstraintLayout.LayoutParams)?.let { params ->
+				params.width = ConstraintLayout.LayoutParams.WRAP_CONTENT
+				myFileTexts.layoutParams = params
+			}
 		}
 
-
-		myText.setOnLongClickListener {
-			itemClickListener.onMessageLongClick(message, it)
-			true
-		}
 
 		// Message
 		if (message.Upload != null) {
-			myText.visibility = View.VISIBLE
-			myImageFrame.visibility = View.GONE
-			clTextsMy.visibility = View.VISIBLE
 			myUpload.visibility = View.VISIBLE
-			mySending.isVisible = false
 
 			if (message.UploadExc != null) {
 				myUpload.visibility = View.GONE
 			}
 
 			val file = message.Upload ?: return@with
-			myImageFrame.visibility = View.GONE
-			clTextsMy.visibility = View.VISIBLE
-			tvMyFileName.visibility = View.VISIBLE
-			tvMyFileName.text = file.name
-			val size = file.length()
 
-			showFileSize(size)
+			val ext = MimeTypeMap.getFileExtensionFromUrl(file.absolutePath)
+			val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext)
+			if (mime != null && mime.startsWith("image/")) {
+				myUpload.visibility = View.GONE
+
+				ivFile.isVisible = false
+				tvMyFileName.visibility = View.GONE
+				tvMyFileSize.visibility = View.GONE
+				myFileTexts.visibility = View.GONE
+
+				if (!message.Text.isNullOrEmpty()) {
+					clTextsMy.visibility = View.VISIBLE
+					myText.visibility = View.VISIBLE
+					myFlags.isVisible = true
+					myImgFlags.isVisible = false
+					myDate.text = message.Date?.let { timeFormat.format(it) } ?: ""
+					myDate.visibility = if (message.Date != null) View.VISIBLE else View.GONE
+					myReceived.visibility = View.GONE
+					myRead.visibility = View.GONE
+
+					(myText.layoutParams as? ConstraintLayout.LayoutParams)?.let { params ->
+						params.width = ConstraintLayout.LayoutParams.MATCH_CONSTRAINT
+						myText.layoutParams = params
+					}
+				} else {
+					clTextsMy.visibility = View.GONE
+					myText.visibility = View.GONE
+					myFlags.isVisible = false
+
+					myImgFlags.isVisible = true
+					myImgDate.text = message.Date?.let { timeFormat.format(it) } ?: ""
+					myImgDate.visibility = if (message.Date != null) View.VISIBLE else View.GONE
+					myImgReceived.visibility = View.GONE
+					myImgRead.visibility = View.GONE
+				}
+
+				myImgUploadOverlay.isVisible = message.UploadExc == null
+				val options = BitmapFactory.Options().apply {
+					inJustDecodeBounds = true
+				}
+				BitmapFactory.decodeFile(file.absolutePath, options)
+				if (options.outWidth > 0 && options.outHeight > 0) {
+					val imageSize = Utils.computeImageSize(
+						options.outWidth, options.outHeight, rootViewDimens, true
+					)
+					val params = myImageFrame.layoutParams as LinearLayout.LayoutParams
+					params.width = imageSize[0]
+					params.height = imageSize[1]
+					params.gravity = Gravity.CENTER_HORIZONTAL
+					myImageFrame.layoutParams = params
+				}
+				myImageFrame.visibility = View.VISIBLE
+				myImageFrame.requestLayout()
+
+				val context = root.context
+				val activityDestroyed = context is Activity &&
+					(context.isDestroyed || context.isFinishing)
+				if (!activityDestroyed) {
+					Glide.with(context)
+						.load(file)
+						.transform(
+							CenterCrop(),
+							RoundedCorners(11.toPx.roundToInt())
+						)
+						.into(myImageSrc)
+				}
+			} else {
+				clTextsMy.visibility = View.VISIBLE
+				myImageFrame.visibility = View.GONE
+
+				(myFileTexts.layoutParams as? ConstraintLayout.LayoutParams)?.let { params ->
+					params.width = ConstraintLayout.LayoutParams.MATCH_CONSTRAINT
+					myFileTexts.layoutParams = params
+				}
+
+				tvMyFileName.visibility = View.VISIBLE
+				tvMyFileName.text = file.name
+				myFileTexts.visibility = View.VISIBLE
+				val size = file.length()
+
+				showFileSize(size)
+			}
 
 			myText.text = message.Text
 		} else if (!message.Files.isNullOrEmpty() && (message.Files?.size ?: 0) > 1) {
@@ -454,6 +551,12 @@ internal class MyMessageViewHolder(
 	) {
 		binding.apply {
 			MultiFilesView.clear(myFileTexts)
+
+			(myFileTexts.layoutParams as? ConstraintLayout.LayoutParams)?.let { params ->
+				params.width = ConstraintLayout.LayoutParams.MATCH_CONSTRAINT
+				myFileTexts.layoutParams = params
+			}
+
 			tvMyFileName.visibility = View.VISIBLE
 			tvMyFileSize.visibility = View.VISIBLE
 			val text = message.Text
@@ -525,6 +628,11 @@ internal class MyMessageViewHolder(
 				if (!message.Text.isNullOrEmpty()) {
 					myFlags.isVisible = true
 
+					(myText.layoutParams as? ConstraintLayout.LayoutParams)?.let { params ->
+						params.width = ConstraintLayout.LayoutParams.MATCH_CONSTRAINT
+						myText.layoutParams = params
+					}
+
 					myImgFlags.isVisible = false
 					myDate.text = message.Date?.let { timeFormat.format(it) } ?: ""
 					myDate.visibility = if (message.Date != null) View.VISIBLE else View.GONE
@@ -541,11 +649,10 @@ internal class MyMessageViewHolder(
 					myImgFlags.isVisible = true
 					myImgDate.text = message.Date?.let { timeFormat.format(it) } ?: ""
 					myImgDate.visibility = if (message.Date != null) View.VISIBLE else View.GONE
-					myImgReceived.visibility = if (message.Received) View.VISIBLE else View.GONE
-					myImgRead.visibility = if (message.Read) View.VISIBLE else View.GONE
+
 					val isRead = message.Read
 					myImgRead.isVisible = isRead
-					myImgReceived.isVisible = !isRead && message.Received == true
+					myImgReceived.isVisible = !isRead && message.Id > 0
 				}
 
 				myImageFrame.visibility = View.VISIBLE
@@ -561,13 +668,20 @@ internal class MyMessageViewHolder(
 				myImageFrame.requestLayout()
 
 				myImageFrame.post {
+					val context = root.context
+					val activityDestroyed = context is Activity &&
+						(context.isDestroyed || context.isFinishing)
+					if (activityDestroyed) {
+						return@post
+					}
+
 					val glideUrl = GlideUrl(
 						imageUrl,
 						LazyHeaders.Builder()
 							.addHeader("Cookie", "client-session=${IQChannels.getCurrentToken()}")
 							.build()
 					)
-					Glide.with(root.context)
+					Glide.with(context)
 						.load(glideUrl)
 						.transform(
 							CenterCrop(),
@@ -580,6 +694,7 @@ internal class MyMessageViewHolder(
 				myImageFrame.visibility = View.GONE
 				clTextsMy.visibility = View.VISIBLE
 				tvMyFileName.visibility = View.VISIBLE
+				myFileTexts.visibility = View.VISIBLE
 				tvMyFileName.text = file?.Name
 				ivFile.isVisible = true
 				val size = file?.Size
