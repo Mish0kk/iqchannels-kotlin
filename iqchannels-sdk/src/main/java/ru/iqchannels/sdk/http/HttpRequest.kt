@@ -147,7 +147,10 @@ class HttpRequest {
 					null
 				}
 
-				throw HttpException("$status $statusText\n$errorBody")
+				val exception = HttpException("$status $statusText\n$errorBody")
+				exception.code = status
+				exception.errorCode = parseErrorResponse(gson, errorBody)?.Code
+				throw exception
 			}
 
 			// Assert an application/json response.
@@ -158,7 +161,7 @@ class HttpRequest {
 
 			// Read a response when not void.
 			val result: Response<T>
-			var responseJson: String? = null
+			var responseJson: String?
 			val clength = conn.contentLength
 			if (resultType == null) {
 				result = Response()
@@ -241,7 +244,16 @@ class HttpRequest {
 			val status = conn.responseCode
 			val statusText = conn.responseMessage
 			if (status / 100 != 2) {
-				throw HttpException(statusText)
+				val errorBody = try {
+					conn.errorStream?.bufferedReader()?.use { it.readText() }
+				} catch (e: Exception) {
+					null
+				}
+
+				val exception = HttpException(statusText)
+				exception.code = status
+				exception.errorCode = parseErrorResponse(gson, errorBody)?.Code
+				throw exception
 			}
 
 			// Check content type
@@ -506,7 +518,16 @@ class HttpRequest {
 			val status = conn.responseCode
 			val statusText = conn.responseMessage
 			if (status / 100 != 2) {
-				throw HttpException(statusText)
+				val errorBody = try {
+					conn.errorStream?.bufferedReader()?.use { it.readText() }
+				} catch (e: Exception) {
+					null
+				}
+
+				val exception = HttpException(statusText)
+				exception.code = status
+				exception.errorCode = gson?.let { parseErrorResponse(it, errorBody)?.Code }
+				throw exception
 			}
 
 			// Assert a text/event-stream response.

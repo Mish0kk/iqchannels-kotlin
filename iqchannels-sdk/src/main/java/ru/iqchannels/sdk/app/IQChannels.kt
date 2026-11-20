@@ -1,6 +1,9 @@
 package ru.iqchannels.sdk.app
 
+import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.content.SharedPreferences
 import android.os.Handler
 import android.util.Log
@@ -75,18 +78,53 @@ object IQChannels {
 
 	private const val TAG = "iqchannels"
 	private const val ANONYMOUS_TOKEN = "anonymous_token"
+	const val SDK_VERSION = "2.4.8"
 
 	// Config and login
 	internal var config: IQChannelsConfig? = null
 	private var client: HttpClient? = null
 	private var handler: Handler? = null // Always nonnull where used.
 	private var preferences: SharedPreferences? = null
+	private var appContext: Context? = null
+	private var analyticsSource: String? = null
+
+	internal val httpClient: HttpClient?
+		get() = client
+
+	fun openLink(url: String, message: ru.iqchannels.sdk.schema.ChatMessage?) {
+		val trackingId = ru.iqchannels.sdk.analytics.AnalyticsLink.trackingIdFromUrl(url)
+		if (trackingId != null) {
+			val payload = ru.iqchannels.sdk.analytics.AnalyticsEvent.linkClickPayload(
+				trackingId = trackingId,
+				messageId = message?.Id?.takeIf { it > 0 },
+				channelId = message?.ChatId?.takeIf { it > 0 }
+			)
+			analytics.track(ru.iqchannels.sdk.analytics.AnalyticsEventType.LINK_CLICK, payload)
+		}
+		val context = appContext ?: return
+		try {
+			val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+				.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+			context.startActivity(intent)
+		} catch (e: ActivityNotFoundException) {
+			IQLog.e(TAG, "No activity to open url")
+		}
+	}
+
+	internal val analytics by lazy {
+		ru.iqchannels.sdk.analytics.AnalyticsManager(
+			scope = coroutineScope,
+			isOnline = { ru.iqchannels.sdk.analytics.NetworkStateWatcher.isOnline(appContext) }
+		)
+	}
+
+	private val networkStateWatcher = ru.iqchannels.sdk.analytics.NetworkStateWatcher()
 
 	private var token: String? = null
 	var credentials: String? = null
 	private var signupName: String? = null
 
-	private val excHandler = CoroutineExceptionHandler { coroutineContext, throwable ->
+	private val excHandler = CoroutineExceptionHandler { _, throwable ->
 		IQLog.e(TAG, "IQChannels", throwable)
 	}
 
@@ -234,6 +272,8 @@ object IQChannels {
 
 	fun configure(context: Context, config: IQChannelsConfig) {
 		IQLogFileManager.init(context)
+		initAnalyticsContext(context)
+		config.source?.let { analyticsSource = it }
 		applySSLBypassIfNeeded(config)
 
 		config.channels?.let {
@@ -250,16 +290,26 @@ object IQChannels {
 			preferences = context.applicationContext.getSharedPreferences(
 				"IQChannels", Context.MODE_PRIVATE
 			)
+			preferences?.let { ru.iqchannels.sdk.analytics.AnalyticsIdentity.attachPreferences(it) }
 		}
 		database = DatabaseInstance.getDatabase(context)
 		messageDao = database?.messageDao()
 	}
 
+	private fun initAnalyticsContext(context: Context) {
+		appContext = context.applicationContext
+		networkStateWatcher.start(context.applicationContext, onAvailable = {
+			analytics.onNetworkAvailable()
+		})
+	}
+
 	fun configureSystem(context: Context) {
+		initAnalyticsContext(context)
 		handler = Handler(context.applicationContext.mainLooper)
 		preferences = context.applicationContext.getSharedPreferences(
 			"IQChannels", Context.MODE_PRIVATE
 		)
+		preferences?.let { ru.iqchannels.sdk.analytics.AnalyticsIdentity.attachPreferences(it) }
 	}
 
 	fun configureClient(config: IQChannelsConfig) {
@@ -269,6 +319,7 @@ object IQChannels {
 			}
 
 			this.config = config
+			config.source?.let { analyticsSource = it }
 			applySSLBypassIfNeeded(config)
 			client = HttpClient(config.address, Rels(config.address))
 		}
@@ -339,6 +390,7 @@ object IQChannels {
 
 	// Auth
 	private fun clearAuth() {
+		analytics.reset()
 		authRequest?.cancel()
 		auth = null
 		authRequest = null
@@ -500,6 +552,13 @@ object IQChannels {
 
 		authRequest = null
 		authFailed = false
+
+		analytics.configure(
+			clientIntegrationId = auth.Client?.CRMClientId,
+			projectId = auth.Client?.ProjectId,
+			config = auth.analytics,
+			source = analyticsSource
+		)
 
 		client?.let { client ->
 			this.auth = auth
@@ -791,8 +850,8 @@ object IQChannels {
 								execute { onSentPushToken() }
 							}
 
-							override fun onException(e: Exception) {
-								execute { onFailedToSendPushToken(e) }
+							override fun onException(exception: Exception) {
+								execute { onFailedToSendPushToken(exception) }
 							}
 						})
 					} else {
@@ -801,8 +860,8 @@ object IQChannels {
 								execute { onSentPushToken() }
 							}
 
-							override fun onException(e: Exception) {
-								execute { onFailedToSendPushToken(e) }
+							override fun onException(exception: Exception) {
+								execute { onFailedToSendPushToken(exception) }
 							}
 						})
 					}
@@ -1109,8 +1168,8 @@ object IQChannels {
 			advancedUnreadRequest = client.getAdvancedUnread(
 				query,
 				object : HttpCallback<AdvancedUnread> {
-					override fun onResult(advancedUnreadResult: AdvancedUnread?) {
-						advancedUnreadReceived(advancedUnreadResult)
+					override fun onResult(result: AdvancedUnread?) {
+						advancedUnreadReceived(result)
 					}
 
 					override fun onException(exception: Exception) {
@@ -1133,9 +1192,9 @@ object IQChannels {
 		}
 		fileСhooser = false
 
-		if (messages != null) {
+		messages?.let { currentMessages ->
 			listenToEvents()
-			val copy: List<ChatMessage> = ArrayList(messages)
+			val copy: List<ChatMessage> = ArrayList(currentMessages)
 			execute { listener.messagesLoaded(copy) }
 		}
 
@@ -1182,33 +1241,27 @@ object IQChannels {
 					channel,
 					query,
 					object : HttpCallback<List<ChatMessage>> {
-						override fun onResult(messages: List<ChatMessage>?) {
-							if (!messages.isNullOrEmpty()){
-								for(message in messages) {
+						override fun onResult(result: List<ChatMessage>?) {
+							if (result == null) {
+								return
+							}
+
+							if (result.isNotEmpty()) {
+								for (message in result) {
 									messageDao?.insertMessage(message.toDatabaseMessage())
 								}
 							}
 
-							var chatId = messages?.firstOrNull { it.ClientId == auth?.Client?.Id }?.ChatId
-
-							if (chatId == 0L){
-								chatId = messages?.last()?.ChatId
-							}
-
 							messageDao?.deleteMessageByLocalId(0)
 							messageDao?.deleteMessageByChatId(0)
-							val databaseMessages = messageDao?.getAllMessages()
-							var copy: MutableList<ChatMessage> = ArrayList(messages)
-//							checkUnsendMessages(databaseMessages, chatId ?: 0L).let {copy += it} !!!
+							val copy: MutableList<ChatMessage> = ArrayList(result)
 
 							if(!isInfoChat) {
 								autoGreeting?.let {
 									copy.add(autoGreeting)
 								}
 							}
-							messages?.let {
-								execute { messagesLoaded(copy) }
-							}
+							execute { messagesLoaded(copy) }
 						}
 
 						override fun onException(exception: Exception) {
@@ -1465,9 +1518,9 @@ object IQChannels {
 						channel,
 						query,
 						object : HttpCallback<List<ChatMessage>> {
-							override fun onResult(messages: List<ChatMessage>?) {
-								messages?.let {
-									execute { moreMessagesLoaded(messages) }
+							override fun onResult(result: List<ChatMessage>?) {
+								result?.let {
+									execute { moreMessagesLoaded(result) }
 								}
 							}
 
@@ -1569,8 +1622,8 @@ object IQChannels {
 								}
 							}
 						}
-						override fun onEvent(events: List<ChatEvent>) {
-							execute { eventsReceived(events) }
+						override fun onEvent(event: List<ChatEvent>) {
+							execute { eventsReceived(event) }
 						}
 
 						override fun onException(e: Exception?) {
@@ -1848,7 +1901,7 @@ object IQChannels {
 		user.Online = true
 		user.Id = 1
 		val message = ChatMessage(user, localId)
-		message.Text = "2.5.1"
+		message.Text = SDK_VERSION
 		messages?.add(message)
 		for (listener in messageListeners) {
 			execute {
@@ -2052,13 +2105,10 @@ object IQChannels {
 		if (auth == null) {
 			return
 		}
-		if (message.Upload == null) {
-			return
-		}
 		CoroutineScope(Dispatchers.IO).launch {
 			messageDao?.deleteMessageByLocalId(message.LocalId)
 		}
-		messages?.remove(message)
+		messageDelete(message)
 		message.UploadRequest?.cancel()
 
 		for (listener in messageListeners) {
@@ -2408,7 +2458,7 @@ object IQChannels {
 					}
 
 					override fun onException(exception: Exception) {
-						IQLog.e("sendTypingRequest", exception.localizedMessage)
+						IQLog.e("sendTypingRequest", exception.localizedMessage ?: exception.toString())
 					}
 				})
 
@@ -2560,9 +2610,9 @@ object IQChannels {
 				}
 			}
 
-			oldMessage?.let { oldMessage ->
-				messages?.remove(oldMessage)
-				IQLog.i(TAG, String.format("Deleted message, messageId=%d", oldMessage.Id))
+			oldMessage?.let { messageToRemove ->
+				messages?.remove(messageToRemove)
+				IQLog.i(TAG, String.format("Deleted message, messageId=%d", messageToRemove.Id))
 			}
 
 			CoroutineScope(Dispatchers.IO).launch {

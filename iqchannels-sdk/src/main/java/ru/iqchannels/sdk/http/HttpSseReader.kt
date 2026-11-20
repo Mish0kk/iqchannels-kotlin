@@ -34,8 +34,8 @@ internal class HttpSseReader(private val reader: BufferedReader) : Closeable {
 					// Comment.
 					continue
 				}
-				var name = ""
-				var value = ""
+				var name: String
+				var value: String
 				val i = line.indexOf(":")
 				if (i >= 0) {
 					// If the line contains a U+003A COLON character character (:)

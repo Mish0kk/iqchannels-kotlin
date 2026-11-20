@@ -23,7 +23,7 @@ object IQChannelsShortCuts {
 		CoroutineScope(SupervisorJob()).launch {
 			IQChannelsConfigRepository.channels.collect {
 				it?.let { channels ->
-					channels.find { it.id == channel && it.chatType == chatType }?.let { channel1 ->
+					channels.find { it.id == channel && it.chatType == chatType }?.let { _ ->
 						IQChannels.configureClient(
 							IQChannelsConfig(
 								address = IQChannelsConfigRepository.config?.address,

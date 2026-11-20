@@ -349,6 +349,7 @@ internal class OtherMessageViewHolder(
 				val phonePattern = Pattern.compile("7\\d{10}")
 				Linkify.addLinks(spannable, phonePattern, "tel:")
 
+				ru.iqchannels.sdk.analytics.replaceUrlSpansWithTracking(spannable, message)
 				otherText.text = spannable
 				otherText.movementMethod = LinkMovementMethod.getInstance()
 				otherText.linksClickable = true
@@ -429,7 +430,7 @@ internal class OtherMessageViewHolder(
 							}
 							btn.id = View.generateViewId()
 							btn.setSingleChoice(singleChoice)
-							btn.setOnClickListener { v: View? ->
+							btn.setOnClickListener { _ ->
 								itemClickListener.onButtonClick(
 									message,
 									singleChoice
@@ -448,17 +449,17 @@ internal class OtherMessageViewHolder(
 					rvButtons.layoutParams = params
 
 
-					val adapter = ButtonsAdapter(object : ButtonsAdapter.ClickListener {
+					val buttonsAdapter = ButtonsAdapter(object : ButtonsAdapter.ClickListener {
 						override fun onClick(item: SingleChoice) {
 							itemClickListener.onButtonClick(message, item)
 						}
 					})
-					adapter.setItems(
+					buttonsAdapter.setItems(
 						message.SingleChoices?.filter { it.Deleted != true }
 					)
 
-					if(adapter.itemCount != 0) {
-						rvButtons.adapter = adapter
+					if(buttonsAdapter.itemCount != 0) {
+						rvButtons.adapter = buttonsAdapter
 						rvButtons.visibility = View.VISIBLE
 					}
 				}
@@ -780,6 +781,7 @@ internal class OtherMessageViewHolder(
 		}
 	}
 
+	@Suppress("UNUSED_PARAMETER")
 	private fun showApprovedState(
 		message: ChatMessage,
 		file: UploadedFile,
@@ -792,8 +794,6 @@ internal class OtherMessageViewHolder(
 			if (!text.isNullOrEmpty()) {
 				clTexts.visibility = View.VISIBLE
 				otherText.visibility = View.VISIBLE
-
-				val text = message.Text.orEmpty()
 
 				val htmlText = text.replace("\n", "<br>")
 
@@ -836,6 +836,7 @@ internal class OtherMessageViewHolder(
 				val phonePattern = Pattern.compile("7\\d{10}")
 				Linkify.addLinks(spannable, phonePattern, "tel:")
 
+				ru.iqchannels.sdk.analytics.replaceUrlSpansWithTracking(spannable, message)
 				otherText.text = spannable
 				otherText.movementMethod = LinkMovementMethod.getInstance()
 				otherText.linksClickable = true
@@ -899,7 +900,7 @@ internal class OtherMessageViewHolder(
 					layoutParams.setMargins(0, 0, UiUtils.toPx(40), 0)
 					clTexts.layoutParams = layoutParams
 				}
-				val showImgFlags = message.Text == null || message?.Text == ""
+				val showImgFlags = message.Text == null || message.Text == ""
 				if (showImgFlags) {
 					otherImgDate.text = message.Date?.let { timeFormat.format(it) } ?: ""
 					otherImgDate.visibility = if (message.Date != null) View.VISIBLE else View.GONE
@@ -955,6 +956,7 @@ internal class OtherMessageViewHolder(
 		}
 	}
 
+	@Suppress("UNUSED_PARAMETER")
 	private fun ItemOtherMessageBinding.showFileStateMsg(
 		message: String,
 		@ColorRes colorRes: Int,

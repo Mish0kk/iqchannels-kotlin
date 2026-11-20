@@ -56,12 +56,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.content.ContextCompat
+import androidx.core.os.BundleCompat
 import androidx.core.os.bundleOf
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.setFragmentResult
 import androidx.fragment.app.viewModels
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.DefaultItemAnimator
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -86,6 +89,8 @@ import java.util.*
 import java.util.concurrent.TimeoutException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import ru.iqchannels.sdk.IQLog
 import ru.iqchannels.sdk.R
@@ -215,6 +220,9 @@ class ChatFragment : Fragment() {
 	private var progress: ProgressBar? = null
 	private var refresh: SwipeRefreshLayout? = null
 	private var adapter: ChatMessagesAdapter? = null
+	private val offerLifecycle = ru.iqchannels.sdk.analytics.TrackerLifecycle()
+	private var offerWatcher: ru.iqchannels.sdk.analytics.OfferVisibilityWatcher? = null
+	private var offerTicker: kotlinx.coroutines.Job? = null
 	private var recycler: RecyclerView? = null
 	private var btnScrollToBottom: FrameLayout? = null
 	private var btnScrollToBottomBackground: ImageView? = null
@@ -238,7 +246,7 @@ class ChatFragment : Fragment() {
 	private var replyingMessage: ChatMessage? = null
 
 	private val requestAllPermissions =
-		registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { permissions ->
+		registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { _ ->
 			showAttachChooser(false)
 		}
 
@@ -292,9 +300,6 @@ class ChatFragment : Fragment() {
 							val action = intent.action
 							isCamera = MediaStore.ACTION_IMAGE_CAPTURE == action
 						}
-						if (!isCamera) {
-							isCamera = uri == null
-						}
 						if (isCamera) {
 							onCameraResult(it.resultCode)
 						} else {
@@ -324,6 +329,7 @@ class ChatFragment : Fragment() {
 
 	private var lmState: Parcelable? = null
 
+	@Suppress("UNCHECKED_CAST", "DEPRECATION")
 	private val handledEvents: List<Class<IQChatEvent>>?
 		get() {
 			return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -371,13 +377,9 @@ class ChatFragment : Fragment() {
 			}
 		}
 
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-			arguments?.getParcelable(ARG_PREFILLED_MSG, PreFilledMessages::class.java)?.let {
-				viewModel.applyPrefilledMessages(it)
-			}
-		} else {
-			(arguments?.getParcelable(ARG_PREFILLED_MSG) as? PreFilledMessages)?.let {
-				viewModel.applyPrefilledMessages(it)
+		arguments?.let {
+			BundleCompat.getParcelable(it, ARG_PREFILLED_MSG, PreFilledMessages::class.java)?.let { prefilled ->
+				viewModel.applyPrefilledMessages(prefilled)
 			}
 		}
 
@@ -597,7 +599,7 @@ class ChatFragment : Fragment() {
 					}
 				}
 		}
-		sendText?.setOnEditorActionListener { v, actionId, event ->
+		sendText?.setOnEditorActionListener { _, actionId, _ ->
 			var handled = false
 			if (actionId == EditorInfo.IME_ACTION_SEND) {
 				sendMessage()
@@ -828,12 +830,10 @@ class ChatFragment : Fragment() {
 	override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
 		super.onViewCreated(view, savedInstanceState)
 
+		refreshOfferTracking()
+
 		savedInstanceState?.let {
-			lmState = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-				it.getParcelable(PARAM_LM_STATE, Parcelable::class.java)
-			} else {
-				it.getParcelable(PARAM_LM_STATE)
-			}
+			lmState = BundleCompat.getParcelable(it, PARAM_LM_STATE, Parcelable::class.java)
 		}
 
 		recycler?.addOnScrollListener(object : OnScrollListener() {
@@ -861,6 +861,8 @@ class ChatFragment : Fragment() {
 	}
 
 	override fun onDestroyView() {
+		offerLifecycle.tracker?.flush(ru.iqchannels.sdk.analytics.AnalyticsSkipReason.LEFT_CHANNEL)
+		teardownOfferTracking()
 		tnwMsgCopied?.destroy()
 		super.onDestroyView()
 	}
@@ -1008,6 +1010,7 @@ class ChatFragment : Fragment() {
 
 	override fun onStart() {
 		super.onStart()
+		offerWatcher?.resetGate()
 
 		SecureScreenController.acquire(activity?.window)
 
@@ -1019,35 +1022,14 @@ class ChatFragment : Fragment() {
 
 			override fun authComplete(auth: ClientAuth) {
 				signupError?.text = ""
+				refreshOfferTracking()
 				loadMessages()
 				updateViews()
 			}
 
 			override fun authFailed(e: Exception, attempt: Int) {
 				signupError?.text = String.format("Ошибка: %s", e.localizedMessage)
-
-//				if (attempt >= 5) {
-//					showUnavailableView(IQChannelsLanguage.iqChannelsLanguage?.TextError ?: "Мы уже все исправляем. Обновите\nстраницу или попробуйте позже")
-//				}
-//
-//				val message = when (e) {
-//					is UnknownHostException -> {
-//						IQChannelsLanguage.iqChannelsLanguage?.TextError ?: "Мы уже все исправляем. Обновите\nстраницу или попробуйте позже"
-//					}
-//
-//					is SocketTimeoutException, is TimeoutException -> {
-//						getString(R.string.timeout_message)
-//					}
-//
-//					is HttpException -> {
-//						getString(R.string.chat_unavailable_description)
-//					}
-//
-//					else -> return
-//				}
 				showUnavailableView(IQChannelsLanguage.iqChannelsLanguage.textError)
-
-//				showUnavailableView(message)
 			}
 		})
 
@@ -1057,8 +1039,22 @@ class ChatFragment : Fragment() {
 		updateViews()
 	}
 
+	override fun onPause() {
+		val leavingScreen = isRemoving || isDetached || activity?.isFinishing == true
+		if (!leavingScreen) {
+			offerLifecycle.tracker?.flush(ru.iqchannels.sdk.analytics.AnalyticsSkipReason.APP_BACKGROUND)
+		}
+		super.onPause()
+	}
+
 	override fun onStop() {
-		super.onStop()
+		val leavingScreen = isRemoving || isDetached || activity?.isFinishing == true
+		val reason = if (leavingScreen) {
+			ru.iqchannels.sdk.analytics.AnalyticsSkipReason.LEFT_CHANNEL
+		} else {
+			ru.iqchannels.sdk.analytics.AnalyticsSkipReason.APP_BACKGROUND
+		}
+		offerLifecycle.tracker?.flush(reason)
 
 		SecureScreenController.release(activity?.window)
 
@@ -1071,6 +1067,7 @@ class ChatFragment : Fragment() {
 
 		clearMessages()
 		clearMoreMessages()
+		super.onStop()
 	}
 
 	override fun onSaveInstanceState(outState: Bundle) {
@@ -1174,7 +1171,6 @@ class ChatFragment : Fragment() {
 					activity?.runOnUiThread {
 						updateViews()
 					}
-//					updateViews()
 				}
 				this@ChatFragment.messagesLoaded(messages)
 			}
@@ -1892,6 +1888,94 @@ class ChatFragment : Fragment() {
 		)
 		chatType = ChatType.REGULAR
 		IQChannelsConfigRepository.credentials?.let { IQChannels.login(it) }
+		offerLifecycle.tracker?.flush(ru.iqchannels.sdk.analytics.AnalyticsSkipReason.LEFT_CHANNEL)
+		refreshOfferTracking()
+	}
+
+	private fun refreshOfferTracking() {
+		val channel = IQChannels.config?.chatToOpen
+		val threshold = IQChannels.analytics.offerThresholdMs()
+		if (threshold == null || channel == null) {
+			teardownOfferTracking()
+			return
+		}
+		when (val outcome = offerLifecycle.refresh(channel, threshold)) {
+			is ru.iqchannels.sdk.analytics.TrackerLifecycle.RefreshOutcome.Recreated -> {
+				teardownOfferTracking()
+				attachOfferTracking(outcome.tracker)
+			}
+			is ru.iqchannels.sdk.analytics.TrackerLifecycle.RefreshOutcome.Unchanged -> {
+				if (offerWatcher == null) {
+					attachOfferTracking(outcome.tracker)
+				}
+			}
+			ru.iqchannels.sdk.analytics.TrackerLifecycle.RefreshOutcome.None -> Unit
+		}
+	}
+
+	private fun attachOfferTracking(tracker: ru.iqchannels.sdk.analytics.ViewabilityTracker) {
+		if (view == null) {
+			return
+		}
+		tracker.onRead = { messageId, durationMs ->
+			trackOffer(messageId, readDurationMs = durationMs, skipReason = null)
+		}
+		tracker.onSkipped = { messageId, reason ->
+			trackOffer(messageId, readDurationMs = null, skipReason = reason)
+		}
+
+		val currentRecycler = recycler ?: return
+		val currentAdapter = adapter ?: return
+		val watcher = ru.iqchannels.sdk.analytics.OfferVisibilityWatcher(
+			recyclerView = currentRecycler,
+			messageAt = { position -> currentAdapter.messageAt(position) }
+		)
+		watcher.onOfferShown = { message -> tracker.show(message.Id) }
+		watcher.onOfferHidden = { message ->
+			tracker.hide(message.Id, ru.iqchannels.sdk.analytics.AnalyticsSkipReason.SCROLLED_PAST)
+		}
+		watcher.start()
+		offerWatcher = watcher
+
+		offerTicker = viewLifecycleOwner.lifecycleScope.launch {
+			viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+				while (isActive) {
+					delay(250)
+					tracker.tick()
+				}
+			}
+		}
+	}
+
+	private fun teardownOfferTracking() {
+		offerWatcher?.stop()
+		offerWatcher = null
+		offerTicker?.cancel()
+		offerTicker = null
+	}
+
+	private fun trackOffer(
+		messageId: Long,
+		readDurationMs: Int?,
+		skipReason: ru.iqchannels.sdk.analytics.AnalyticsSkipReason?
+	) {
+		adapter?.findMessageById(messageId) ?: return
+		val channelId = IQChannels.auth?.Client?.ChannelId
+		val type: ru.iqchannels.sdk.analytics.AnalyticsEventType
+		val payload: Map<String, Any?>
+		if (readDurationMs != null) {
+			type = ru.iqchannels.sdk.analytics.AnalyticsEventType.OFFER_READ
+			payload = ru.iqchannels.sdk.analytics.AnalyticsEvent.offerReadPayload(
+				messageId, channelId, readDurationMs.toLong()
+			)
+		} else {
+			val reason = skipReason ?: return
+			type = ru.iqchannels.sdk.analytics.AnalyticsEventType.OFFER_SKIPPED
+			payload = ru.iqchannels.sdk.analytics.AnalyticsEvent.offerSkippedPayload(
+				messageId, channelId, reason
+			)
+		}
+		IQChannels.analytics.track(type, payload)
 	}
 
 	private fun sendChatEvent(event: IQChatEvent) {
@@ -1984,9 +2068,7 @@ class ChatFragment : Fragment() {
 			when (action.Action) {
 				ActionType.POSTBACK -> sendAction(action)
 				ActionType.OPEN_URL -> {
-					val intent = Intent(Intent.ACTION_VIEW)
-					intent.setData(Uri.parse(action.URL))
-					startActivity(intent)
+					IQChannels.openLink(action.URL ?: return, null)
 				}
 
 				ActionType.SAY_SOMETHING -> sendMessage(action.Title)
@@ -1998,9 +2080,8 @@ class ChatFragment : Fragment() {
 
 		override fun onMessageLongClick(message: ChatMessage, anchor: View) {
 			if (!message.System) {
-				message.Text?.let { text ->
+				if (message.Text != null) {
 					activeCopyPopup?.dismiss()
-
 					val popup = PopupMenu(anchor.context, anchor)
 
 					popup.menu.add(0, 1, 1, IQChannelsLanguage.iqChannelsLanguage.copy)

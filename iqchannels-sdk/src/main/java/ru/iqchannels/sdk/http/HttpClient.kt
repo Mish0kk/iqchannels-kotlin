@@ -141,9 +141,9 @@ class HttpClient(
 			req,
 			type,
 			object : HttpCallback<ru.iqchannels.sdk.schema.Response<ClientAuth>> {
-				override fun onResult(response: ru.iqchannels.sdk.schema.Response<ClientAuth>?) {
-					val map = response?.Rels?.let { rels.map(it) }
-					val auth = response?.Result
+				override fun onResult(result: ru.iqchannels.sdk.schema.Response<ClientAuth>?) {
+					val map = result?.Rels?.let { rels.map(it) }
+					val auth = result?.Result
 					if (auth != null) {
 						rels.clientAuth(auth, map)
 					}
@@ -171,9 +171,9 @@ class HttpClient(
 			req,
 			type,
 			object : HttpCallback<ru.iqchannels.sdk.schema.Response<ClientAuth>> {
-				override fun onResult(response: ru.iqchannels.sdk.schema.Response<ClientAuth>?) {
-					val map = response?.Rels?.let { rels.map(it) }
-					val auth = response?.Result
+				override fun onResult(result: ru.iqchannels.sdk.schema.Response<ClientAuth>?) {
+					val map = result?.Rels?.let { rels.map(it) }
+					val auth = result?.Result
 					if (auth != null) {
 						rels.clientAuth(auth, map)
 					}
@@ -207,15 +207,15 @@ class HttpClient(
 			req,
 			type,
 			object : HttpCallback<ru.iqchannels.sdk.schema.Response<ClientAuth>> {
-				override fun onResult(response: ru.iqchannels.sdk.schema.Response<ClientAuth>?) {
-					val map = response?.Rels?.let { rels.map(it) }
-					val auth = response?.Result
+				override fun onResult(result: ru.iqchannels.sdk.schema.Response<ClientAuth>?) {
+					val map = result?.Rels?.let { rels.map(it) }
+					val auth = result?.Result
 					if (auth == null) {
 						IQLog.e(
 							TAG,
 							String.format(
 								"integration_auth returned no Result, ok=%s, error=%s",
-								response?.OK, response?.Error
+								result?.OK, result?.Error
 							)
 						)
 					}
@@ -223,6 +223,28 @@ class HttpClient(
 						rels.clientAuth(auth, map)
 					}
 					callback.onResult(auth)
+				}
+
+				override fun onException(exception: Exception) {
+					callback.onException(exception)
+				}
+			}
+		)
+	}
+
+	fun sendAnalyticsEvent(
+		event: ru.iqchannels.sdk.analytics.AnalyticsEvent,
+		callback: HttpCallback<Void>
+	): HttpRequest {
+		val path = "/analytics/events"
+
+		return post<Any>(
+			path,
+			event,
+			null,
+			object : HttpCallback<ru.iqchannels.sdk.schema.Response<Any>> {
+				override fun onResult(result: ru.iqchannels.sdk.schema.Response<Any>?) {
+					callback.onResult(null)
 				}
 
 				override fun onException(exception: Exception) {
@@ -714,7 +736,7 @@ class HttpClient(
 		progressCallback: HttpProgressCallback?
 	): HttpRequest {
 		val params: MutableMap<String, String> = HashMap()
-		if (mimeType != null && mimeType.startsWith("image/")) {
+		if (mimeType.startsWith("image/")) {
 			params["Type"] = "image"
 		} else {
 			params["Type"] = "file"
@@ -732,13 +754,13 @@ class HttpClient(
 			files,
 			resultType,
 			object : HttpCallback<ru.iqchannels.sdk.schema.Response<UploadedFile>> {
-				override fun onResult(response: ru.iqchannels.sdk.schema.Response<UploadedFile>?) {
-					val map = response?.Rels?.let { rels.map(it) }
-					val file = response?.Result
-					if (file != null) {
-						rels.file(file, map)
+				override fun onResult(result: ru.iqchannels.sdk.schema.Response<UploadedFile>?) {
+					val map = result?.Rels?.let { rels.map(it) }
+					val uploadedFile = result?.Result
+					if (uploadedFile != null) {
+						rels.file(uploadedFile, map)
 					}
-					callback.onResult(file)
+					callback.onResult(uploadedFile)
 				}
 
 				override fun onException(exception: Exception) {

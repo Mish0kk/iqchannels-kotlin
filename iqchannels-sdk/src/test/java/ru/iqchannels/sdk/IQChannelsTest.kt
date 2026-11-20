@@ -73,6 +73,9 @@ class IQChannelsTest {
 		every { context.applicationContext.mainLooper } returns mockkClass(Looper::class)
 		every { context.applicationContext.getSharedPreferences(any(), any()) } returns sharedPreferences
 		every { context.applicationContext.getExternalFilesDir(any()) } returns tmpFolder.newFolder()
+		every {
+			context.applicationContext.getSystemService(Context.CONNECTIVITY_SERVICE)
+		} returns null
 
 		IQChannels.configure(
 			context = context,

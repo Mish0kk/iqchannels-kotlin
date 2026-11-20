@@ -1,11 +1,12 @@
 package ru.iqchannels.sdk.schema
 
 import com.google.gson.Gson
+import com.google.gson.annotations.SerializedName
 
 class GreetingSettings {
 	var Greeting: String? = null
 	var GreetingBold: String? = null
-	var PersonalDataRequestType: DataRequestType = DataRequestType.default
+	var PersonalDataRequestType: DataRequestType = DataRequestType.DEFAULT
 	var ChannelType: String? = null
 
 	override fun toString(): String {
@@ -14,7 +15,12 @@ class GreetingSettings {
 }
 
 enum class DataRequestType {
-	default,
-	full_form,
-	none
+	@SerializedName("default")
+	DEFAULT,
+
+	@SerializedName("full_form")
+	FULL_FORM,
+
+	@SerializedName("none")
+	NONE,
 }

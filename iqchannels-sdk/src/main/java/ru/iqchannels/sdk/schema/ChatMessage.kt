@@ -10,6 +10,7 @@ class ChatMessage {
 	var Id: Long = 0
 	var UID: String? = null
 	var ChatId: Long = 0
+	var MailingMessageId: Long? = null
 	var SessionId: Long = 0
 	var LocalId: Long = 0
 	var EventId: Long? = null
@@ -59,6 +60,9 @@ class ChatMessage {
 	var TransferToChatType: ru.iqchannels.sdk.domain.models.ChatType? = null
 	var Date: Date? = null
 	var NewMsgHeader: Boolean = false
+
+	val isMailingOffer: Boolean
+		get() = MailingMessageId != null
 
 	override fun toString(): String {
 		return Gson().toJson(this)

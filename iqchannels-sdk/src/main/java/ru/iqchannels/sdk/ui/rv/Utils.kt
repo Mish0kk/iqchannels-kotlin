@@ -20,7 +20,7 @@ object Utils {
 		if (imageWidth == 0 || imageHeight == 0) {
 			return intArrayOf(0, 0)
 		}
-		var width = 300
+		var width: Int
 		val screenWidth = Resources.getSystem().displayMetrics.widthPixels
 
 		if (isMy) {

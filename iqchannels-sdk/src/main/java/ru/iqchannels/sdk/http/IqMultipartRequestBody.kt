@@ -34,7 +34,7 @@ class IqMultipartRequestBody(
 		for ((key, value) in params) {
 			length += "--$boundary\r\n".toByteArray(UTF8).size
 			length += "Content-Disposition: form-data; name=\"$key\"\r\n\r\n".toByteArray(UTF8).size
-			length += value?.toByteArray(UTF8)?.size ?: 0
+			length += value.toByteArray(UTF8).size
 			length += "\r\n".toByteArray(UTF8).size
 		}
 		for ((key, httpFile) in files) {
@@ -77,9 +77,7 @@ class IqMultipartRequestBody(
 		for ((key, value) in params) {
 			out.writeUtf8("--$boundary\r\n")
 			out.writeUtf8("Content-Disposition: form-data; name=\"$key\"\r\n\r\n")
-			if (value != null) {
-				out.writeUtf8(value)
-			}
+			out.writeUtf8(value)
 			out.writeUtf8("\r\n")
 		}
 

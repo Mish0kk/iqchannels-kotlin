@@ -107,7 +107,12 @@ class ImagePreviewFragment : DialogFragment() {
 		val image = view.findViewById<ImageView>(R.id.iv_image)
 		val progressBar = view.findViewById<ProgressBar>(R.id.progress_bar)
 		val senderName = requireArguments().getString(ARG_SENDER_NAME)
-		val msgDate = requireArguments().getSerializable(ARG_DATE) as Date?
+		val msgDate = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+			requireArguments().getSerializable(ARG_DATE, Date::class.java)
+		} else {
+			@Suppress("DEPRECATION")
+			requireArguments().getSerializable(ARG_DATE) as Date?
+		}
 		val message = requireArguments().getString(ARG_MESSAGE)
 		val imageUrl = requireArguments().getString(ARG_IMAGE_URL)
 		val fileName = Uri.parse(imageUrl).lastPathSegment
@@ -182,6 +187,9 @@ class ImagePreviewFragment : DialogFragment() {
 	}
 
 	private fun setDateText(tvDate: TextView, msgDate: Date?) {
+		if (msgDate == null) {
+			return
+		}
 		val dateFormat = DateFormat.getDateFormat(context)
 		val timeFormat = DateFormat.getTimeFormat(context)
 		val time = timeFormat.format(msgDate)
@@ -200,7 +208,7 @@ class ImagePreviewFragment : DialogFragment() {
 	}
 
 	private fun saveImage(image: Bitmap, imageFileName: String?): Boolean {
-		var savedImagePath: String? = null
+		var savedImagePath: String?
 		val storageDir = File(
 			Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES)
 				.toString() + "/" + context?.packageName
@@ -210,7 +218,7 @@ class ImagePreviewFragment : DialogFragment() {
 			success = storageDir.mkdirs()
 		}
 		if (success) {
-			val imageFile = File(storageDir, imageFileName)
+			val imageFile = File(storageDir, imageFileName ?: return false)
 			if (imageFile.exists()) {
 				return true
 			}
@@ -233,6 +241,9 @@ class ImagePreviewFragment : DialogFragment() {
 	}
 
 	private fun galleryAddPic(imagePath: String?) {
+		if (imagePath == null) {
+			return
+		}
 		try {
 			val mediaScanIntent = Intent(Intent.ACTION_MEDIA_SCANNER_SCAN_FILE)
 			val f = File(imagePath)

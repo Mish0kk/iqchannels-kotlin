@@ -9,7 +9,8 @@ class IQChannelsConfig @JvmOverloads constructor(
 	logging: Boolean = true,
 	val disableSSLValidation: Boolean = false,
 	val disableScreenshots: Boolean = false,
-	val uiOptions: UIOptions = UIOptions()
+	val uiOptions: UIOptions = UIOptions(),
+	val source: String? = null,
 ) {
 
 	init {

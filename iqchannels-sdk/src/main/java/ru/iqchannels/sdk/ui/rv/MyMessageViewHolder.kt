@@ -360,6 +360,7 @@ internal class MyMessageViewHolder(
 			val phonePattern = Pattern.compile("7\\d{10}")
 			Linkify.addLinks(spannable, phonePattern, "tel:")
 
+			ru.iqchannels.sdk.analytics.replaceUrlSpansWithTracking(spannable, message)
 			myText.text = spannable
 			myText.movementMethod = LinkMovementMethod.getInstance()
 
@@ -494,7 +495,7 @@ internal class MyMessageViewHolder(
 	}
 
 	private fun ItemMyMessageBinding.showFileSize(size: Long) {
-		if (size != null && size > 0) {
+		if (size > 0) {
 			tvMyFileSize.visibility = View.VISIBLE
 			val sizeKb = size.toFloat() / 1024
 			var sizeMb = 0f
@@ -564,8 +565,6 @@ internal class MyMessageViewHolder(
 				clTextsMy.visibility = View.VISIBLE
 				myText.visibility = View.VISIBLE
 
-				val text = message.Text.orEmpty()
-
 				val htmlText = text.replace("\n", "<br>")
 
 				val spanned = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
@@ -607,6 +606,7 @@ internal class MyMessageViewHolder(
 				val phonePattern = Pattern.compile("7\\d{10}")
 				Linkify.addLinks(spannable, phonePattern, "tel:")
 
+				ru.iqchannels.sdk.analytics.replaceUrlSpansWithTracking(spannable, message)
 				myText.text = spannable
 				myText.movementMethod = LinkMovementMethod.getInstance()
 				myText.linksClickable = true

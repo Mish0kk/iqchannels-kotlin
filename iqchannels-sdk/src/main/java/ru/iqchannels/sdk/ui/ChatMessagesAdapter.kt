@@ -4,9 +4,9 @@
  */
 package ru.iqchannels.sdk.ui
 
-import android.text.Html
 import android.text.Spanned
 import android.text.TextUtils
+import androidx.core.text.HtmlCompat
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -49,6 +49,14 @@ internal class ChatMessagesAdapter(
 
 	private val messages: MutableList<ChatMessage> = ArrayList()
 	private var agentTyping = false
+
+	internal fun messageAt(position: Int): ChatMessage? {
+		return messages.getOrNull(position)
+	}
+
+	internal fun findMessageById(messageId: Long): ChatMessage? {
+		return messages.firstOrNull { it.Id == messageId }
+	}
 
 	fun clear() {
 		messages.clear()
@@ -258,13 +266,12 @@ internal class ChatMessagesAdapter(
 		}
 		val curMessage = messages[position]
 		val prevMessage = messages[position - 1]
-		if (curMessage.Date == null || prevMessage.Date == null) {
-			return true
-		}
+		val curDate = curMessage.Date ?: return true
+		val prevDate = prevMessage.Date ?: return true
 		val cur = Calendar.getInstance()
 		val prev = Calendar.getInstance()
-		cur.time = curMessage.Date
-		prev.time = prevMessage.Date
+		cur.time = curDate
+		prev.time = prevDate
 		return (cur[Calendar.YEAR] != prev[Calendar.YEAR]
 				) || (cur[Calendar.MONTH] != prev[Calendar.MONTH]
 				) || (cur[Calendar.DAY_OF_MONTH] != prev[Calendar.DAY_OF_MONTH])
@@ -327,7 +334,7 @@ internal class ChatMessagesAdapter(
 
 		val html = ("<a href=\"" + TextUtils.htmlEncode(file.Url) + "\">"
 				+ TextUtils.htmlEncode(file.Name) + "</a>")
-		return Html.fromHtml(html)
+		return HtmlCompat.fromHtml(html, HtmlCompat.FROM_HTML_MODE_LEGACY)
 	}
 
 	fun onUploadCancelClicked(position: Int) {
@@ -413,7 +420,7 @@ internal class ChatMessagesAdapter(
 
 	fun onImageClicked(position: Int) {
 		val message = messages[position]
-		val file = message.File ?: return
+		message.File ?: return
 		itemClickListener.onImageClick(message)
 	}
 

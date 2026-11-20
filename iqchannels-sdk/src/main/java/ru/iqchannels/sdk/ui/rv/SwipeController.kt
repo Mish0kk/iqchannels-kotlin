@@ -77,7 +77,7 @@ class SwipeController(private val swipeListener: SwipeListener) : ItemTouchHelpe
 		}
 
 		if (actionState == ItemTouchHelper.ACTION_STATE_SWIPE) {
-			recyclerView.setOnTouchListener { v: View?, event: MotionEvent ->
+			recyclerView.setOnTouchListener { _: View?, event ->
 				swipeBack =
 					event.action == MotionEvent.ACTION_CANCEL || event.action == MotionEvent.ACTION_UP
 				if (swipeBack) {

@@ -33,6 +33,7 @@ internal object FileConfigChecker {
 		return res
 	}
 
+	@Suppress("UNUSED_PARAMETER")
 	fun checkFile(context: Context, file: File, ext: String?, childFragmentManager: FragmentManager): File? {
 		val configs = IQChannelsConfigRepository.chatFilesConfig ?: return file
 

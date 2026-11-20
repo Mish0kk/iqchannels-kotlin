@@ -65,10 +65,10 @@ class ChatViewModel : ViewModel() {
 			IQLog.e(ChatFragment.TAG, "onGalleryResult: Failed to pick a file, no input stream")
 			null
 		} else {
-			`in`.use { `in` ->
+			`in`.use { input ->
 				val out = FileOutputStream(file)
-				out.use { out ->
-					InternalIO.copy(`in`, out)
+				out.use { output ->
+					InternalIO.copy(input, output)
 				}
 			}
 			file

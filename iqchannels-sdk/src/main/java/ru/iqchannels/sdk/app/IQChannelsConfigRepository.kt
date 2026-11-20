@@ -37,7 +37,7 @@ internal object IQChannelsConfigRepository {
 			IQChannels.channels = config.channels
 
 			if (job == null || job?.isActive == false) {
-				val excHandler = CoroutineExceptionHandler { coroutineContext, throwable ->
+				val excHandler = CoroutineExceptionHandler { _, throwable ->
 					IQLog.e("applyConfig", "Apply conf error", throwable)
 				}
 
@@ -52,7 +52,8 @@ internal object IQChannelsConfigRepository {
 								channel,
 								disableSSLValidation = config.disableSSLValidation,
 								disableScreenshots = config.disableScreenshots,
-								uiOptions = config.uiOptions
+								uiOptions = config.uiOptions,
+								source = config.source
 							)
 						)
 						val clientAuth = IQChannels.login2(credentials)
@@ -106,7 +107,8 @@ internal object IQChannelsConfigRepository {
 								defaultChannel.id,
 								disableSSLValidation = config.disableSSLValidation,
 								disableScreenshots = config.disableScreenshots,
-								uiOptions = config.uiOptions
+								uiOptions = config.uiOptions,
+								source = config.source
 							)
 						)
 						IQChannels.chatType = defaultChannel.chatType

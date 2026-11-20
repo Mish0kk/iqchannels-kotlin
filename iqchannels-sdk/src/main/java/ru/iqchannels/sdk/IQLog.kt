@@ -17,6 +17,13 @@ object IQLog {
 		IQLogFileManager.append("DEBUG", tag, message)
 	}
 
+	fun w(tag: String, message: String) {
+		if (!LOGGING) return
+
+		android.util.Log.w(tag, message)
+		IQLogFileManager.append("WARN", tag, message)
+	}
+
 	fun i(tag: String, message: String) {
 		if (!LOGGING) return
 

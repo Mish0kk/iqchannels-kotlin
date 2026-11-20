@@ -77,6 +77,7 @@ class Rels(address: String) {
 	}
 
 	// Clients
+	@Suppress("UNUSED_PARAMETER")
 	fun client(client: Client?, map: RelationMap?) {}
 	fun clients(clients: Collection<Client?>, map: RelationMap?) {
 		for (client in clients) {
@@ -142,6 +143,7 @@ class Rels(address: String) {
 	}
 
 	// Files
+	@Suppress("UNUSED_PARAMETER")
 	fun file(file: UploadedFile, map: RelationMap?) {
 		file.Url = file.Id?.let { fileUrl(it) }
 		if (file.Type == FileType.IMAGE) {
@@ -165,6 +167,7 @@ class Rels(address: String) {
 	}
 
 	// Users
+	@Suppress("UNUSED_PARAMETER")
 	fun user(user: User, map: RelationMap?) {
 		if (user.AvatarId != null) {
 			user.AvatarUrl = fileImageUrl(user.AvatarId, FileImageSize.AVATAR)

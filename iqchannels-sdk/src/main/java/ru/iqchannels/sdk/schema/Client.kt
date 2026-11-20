@@ -11,6 +11,9 @@ class Client {
 	var PersonalManagerId: Long = 0
 	var PersonalManagerGroupId: Long = 0
 	var MultiChatsInfo: MultiChatsInfo? = null
+	var ProjectId: Long? = null
+	var CRMClientId: String? = null
+	var ChannelId: Long? = null
 
 	override fun toString(): String {
 		return Gson().toJson(this)

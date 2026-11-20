@@ -61,6 +61,11 @@ class ChannelsFragment : Fragment() {
 		}
 	}
 
+	override fun onResume() {
+		super.onResume()
+		viewModel.onFragmentResume()
+	}
+
 	override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
 		super.onViewCreated(view, savedInstanceState)
 		val navBarEnabled = requireArguments().getBoolean(ARG_NAV_BAR_ENABLED)
