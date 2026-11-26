@@ -2,6 +2,7 @@ package ru.iqchannels.sdk.ui.rv
 
 import android.annotation.SuppressLint
 import android.content.res.ColorStateList
+import android.content.res.Resources
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.text.Html
@@ -371,23 +372,12 @@ internal class OtherMessageViewHolder(
 					IQStyles.iqChannelsStyles?.messages?.replyLeftLineOperator?.getColorInt(root.context)?.let {
 						otherReply.setVerticalDividerColorInt(it)
 					}
-					otherReply.layoutParams = lp
+					otherReply.layoutParams = LinearLayout.LayoutParams(
+						LinearLayout.LayoutParams.WRAP_CONTENT,
+						LinearLayout.LayoutParams.WRAP_CONTENT
+					)
 
-					otherReply.post {
-						if (otherReply.width > clTexts.width) {
-							val layoutParams: LinearLayout.LayoutParams = LinearLayout.LayoutParams(
-								otherReply.width,
-								LinearLayout.LayoutParams.WRAP_CONTENT
-							)
-							clTexts.layoutParams = layoutParams
-						} else {
-							val layoutParams: LinearLayout.LayoutParams = LinearLayout.LayoutParams(
-								clTexts.width,
-								LinearLayout.LayoutParams.WRAP_CONTENT
-							)
-							otherReply.layoutParams = layoutParams
-						}
-					}
+					syncReplyAndTextWidths(rootViewDimens.first)
 
 					otherReply.setOnClickListener {
 						itemClickListener.onReplyMessageClick(replyMsg)
@@ -484,6 +474,26 @@ internal class OtherMessageViewHolder(
 				true
 			}
 		}
+
+	private fun syncReplyAndTextWidths(parentWidth: Int) = with(binding) {
+		val widthSpec = View.MeasureSpec.makeMeasureSpec(
+			parentWidth.takeIf { it > 0 } ?: Resources.getSystem().displayMetrics.widthPixels,
+			View.MeasureSpec.EXACTLY
+		)
+		root.measure(widthSpec, View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+
+		val targetWidth = maxOf(otherReply.measuredWidth, clTexts.measuredWidth)
+
+		(otherReply.layoutParams as? LinearLayout.LayoutParams)?.let { params ->
+			params.width = targetWidth
+			otherReply.layoutParams = params
+		}
+
+		(clTexts.layoutParams as? LinearLayout.LayoutParams)?.let { params ->
+			params.width = targetWidth
+			clTexts.layoutParams = params
+		}
+	}
 
 	private fun onRateButtonTouch(view: View, event: MotionEvent): Boolean {
 		if (event.action != MotionEvent.ACTION_DOWN) {

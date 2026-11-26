@@ -399,18 +399,7 @@ internal class MyMessageViewHolder(
 				lp.gravity = Gravity.END
 				myReply.layoutParams = lp
 
-				myReply.post {
-					if (myReply.width > myText.width) {
-						myText.width = myReply.width
-					} else {
-						val layoutParams: LinearLayout.LayoutParams = LinearLayout.LayoutParams(
-							myText.width,
-							LinearLayout.LayoutParams.WRAP_CONTENT
-						)
-						lp.gravity = Gravity.END
-						myReply.layoutParams = layoutParams
-					}
-				}
+				syncReplyAndTextWidths(rootViewDimens.first)
 
 				myReply.setOnClickListener {
 					itemClickListener.onReplyMessageClick(replyMsg)
@@ -421,6 +410,26 @@ internal class MyMessageViewHolder(
 		binding.root.setOnLongClickListener {
 			itemClickListener.onMessageLongClick(message, myText)
 			true
+		}
+	}
+
+	private fun syncReplyAndTextWidths(parentWidth: Int) = with(binding) {
+		val widthSpec = View.MeasureSpec.makeMeasureSpec(
+			parentWidth.takeIf { it > 0 } ?: Resources.getSystem().displayMetrics.widthPixels,
+			View.MeasureSpec.EXACTLY
+		)
+		root.measure(widthSpec, View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+
+		val targetWidth = maxOf(myReply.measuredWidth, myText.measuredWidth)
+
+		(myReply.layoutParams as? LinearLayout.LayoutParams)?.let { params ->
+			params.width = targetWidth
+			myReply.layoutParams = params
+		}
+
+		(myText.layoutParams as? ConstraintLayout.LayoutParams)?.let { params ->
+			params.width = targetWidth
+			myText.layoutParams = params
 		}
 	}
 
