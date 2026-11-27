@@ -4,6 +4,8 @@
  */
 package ru.iqchannels.sdk.ui
 
+import android.os.Handler
+import android.os.Looper
 import android.text.Spanned
 import android.text.TextUtils
 import androidx.core.text.HtmlCompat
@@ -13,6 +15,7 @@ import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
 import io.noties.markwon.Markwon
 import java.util.*
+import ru.iqchannels.sdk.IQLog
 import ru.iqchannels.sdk.R
 import ru.iqchannels.sdk.app.IQChannels
 import ru.iqchannels.sdk.databinding.ItemMyMessageBinding
@@ -22,6 +25,7 @@ import ru.iqchannels.sdk.http.HttpCallback
 import ru.iqchannels.sdk.localization.IQChannelsLanguage
 import ru.iqchannels.sdk.schema.Action
 import ru.iqchannels.sdk.schema.ChatMessage
+import ru.iqchannels.sdk.schema.ProductOfferState
 import ru.iqchannels.sdk.schema.RatingPollClientAnswerInput
 import ru.iqchannels.sdk.schema.RatingState
 import ru.iqchannels.sdk.schema.SingleChoice
@@ -392,6 +396,44 @@ internal class ChatMessagesAdapter(
 		rating.Sent = true
 		rating.Value = value
 		notifyItemChanged(position)
+	}
+
+	private val mainHandler = Handler(Looper.getMainLooper())
+
+	fun onProductClicked(position: Int, isAccept: Boolean) {
+		val message = messageForPosition(position) ?: return
+		val product = message.Product ?: return
+		if (message.ProductOfferState != ProductOfferState.PENDING) {
+			return
+		}
+
+		iqchannels.acceptOrDeclineProduct(
+			message.Id,
+			product.Id,
+			isAccept,
+			object : HttpCallback<Void> {
+				override fun onResult(result: Void?) {
+					mainHandler.post {
+						message.ProductOfferState =
+							if (isAccept) ProductOfferState.ACCEPTED else ProductOfferState.DECLINED
+						val index = getItemPosition(message)
+						if (index != -1) {
+							notifyItemChanged(index)
+						}
+					}
+				}
+
+				override fun onException(exception: Exception) {
+					IQLog.e(
+						"iqchannels",
+						String.format(
+							"Failed to send product offer response, messageId=%d, error=%s",
+							message.Id, exception
+						)
+					)
+				}
+			}
+		)
 	}
 
 	fun onRatingPollAnswersSend(

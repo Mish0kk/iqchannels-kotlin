@@ -8,6 +8,7 @@ object ChatPayloadType {
 	const val RATING = "rating"
 	const val TYPING = "typing"
 	const val SINGLE_CHOICE = "single-choice"
+	const val PRODUCT = "product"
 	const val CARD = "card"
 	const val CAROUSEL = "carousel"
 }

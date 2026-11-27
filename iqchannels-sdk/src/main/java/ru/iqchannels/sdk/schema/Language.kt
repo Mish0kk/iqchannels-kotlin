@@ -70,6 +70,12 @@ class Language {
     @SerializedName("text_copied")
     var textCopied: String = "Сообщение скопировано"
     var copy: String = "Копировать"
+    @SerializedName("product_accept_free")
+    var productAcceptFree: String = "Подключить продукт бесплатно"
+    @SerializedName("product_accept_price")
+    var productAcceptPrice: String = "Подключить продукт за {{price}}/{{period}}"
+    @SerializedName("product_decline")
+    var productDecline: String = "Отказаться"
     var reply: String = "Ответить"
     var resend: String = "Повторить отправку"
     var delete: String = "Удалить"

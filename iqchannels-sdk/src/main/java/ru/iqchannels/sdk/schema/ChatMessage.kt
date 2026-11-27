@@ -35,6 +35,8 @@ class ChatMessage {
 	var DisableFreeText: Boolean? = null
 	var SingleChoices: List<SingleChoice>? = null
 	var Actions: List<Action>? = null
+	var Product: Product? = null
+	var ProductOfferState: String? = null
 
 	// Flags
 	var Received = false

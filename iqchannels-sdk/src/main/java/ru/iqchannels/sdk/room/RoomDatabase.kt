@@ -6,10 +6,17 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import ru.iqchannels.sdk.IQLog
 
-@Database(entities = [DatabaseMessage::class], version = 3, exportSchema = false)
+@Database(entities = [DatabaseMessage::class], version = 4, exportSchema = false)
 @TypeConverters(SingleChoiceListConverter::class, ActionListConverter::class, FileConverter::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun messageDao(): MessageDao
+}
+
+private val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE messages ADD COLUMN product TEXT")
+        db.execSQL("ALTER TABLE messages ADD COLUMN productOfferState TEXT")
+    }
 }
 
 private val MIGRATION_2_3 = object : Migration(2, 3) {
@@ -36,7 +43,7 @@ object DatabaseInstance {
                 AppDatabase::class.java,
                 "iq_database"
             )
-                .addMigrations(MIGRATION_2_3)
+                .addMigrations(MIGRATION_2_3, MIGRATION_3_4)
                 .build()
         }
         return instance!!

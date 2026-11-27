@@ -278,6 +278,13 @@
                         android:paddingBottom="1dp"
                         app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
                         />
+
+                    <LinearLayout
+                        android:id="@+id/ll_product_buttons"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:visibility="gone"/>
                 </LinearLayout>
             </LinearLayout>
 

@@ -50,6 +50,7 @@ import ru.iqchannels.sdk.schema.ChatMessageForm
 import ru.iqchannels.sdk.schema.ChatPayloadType
 import ru.iqchannels.sdk.schema.ChatSettings
 import ru.iqchannels.sdk.schema.ChatSettingsQuery
+import ru.iqchannels.sdk.schema.ProductForm
 import ru.iqchannels.sdk.schema.ClientAuth
 import ru.iqchannels.sdk.schema.ClientTypingForm
 import ru.iqchannels.sdk.schema.FileImageSize
@@ -2487,6 +2488,32 @@ object IQChannels {
 		IQLog.i(
 			TAG,
 			String.format("Sent change segment, messageId=$messageId")
+		)
+	}
+
+	// Products
+	internal fun acceptOrDeclineProduct(
+		messageId: Long,
+		productId: Long,
+		isAccept: Boolean,
+		callback: HttpCallback<Void>
+	) {
+		if (auth == null) {
+			return
+		}
+
+		val form = ProductForm(messageId, productId)
+		if (isAccept) {
+			client?.acceptProduct(form, callback)
+		} else {
+			client?.declineProduct(form, callback)
+		}
+
+		IQLog.i(
+			TAG, String.format(
+				"Sent product offer response, messageId=%d, productId=%d, isAccept=%b",
+				messageId, productId, isAccept
+			)
 		)
 	}
 

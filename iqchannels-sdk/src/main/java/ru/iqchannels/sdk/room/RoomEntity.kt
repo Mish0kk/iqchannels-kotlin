@@ -35,6 +35,8 @@ data class DatabaseMessage(
     val disableFreeText: Boolean?,
     @TypeConverters(SingleChoiceListConverter::class) val singleChoices: List<SingleChoice>?,
     @TypeConverters(ActionListConverter::class) val actions: List<Action>?,
+    val product: String?,
+    val productOfferState: String?,
     val received: Boolean,
     val read: Boolean,
     val createdAt: Long,
@@ -77,6 +79,8 @@ fun ChatMessage.toDatabaseMessage(): DatabaseMessage {
         disableFreeText = this.DisableFreeText,
         singleChoices = this.SingleChoices,
         actions = this.Actions,
+        product = gson.toJson(this.Product),
+        productOfferState = this.ProductOfferState,
         received = this.Received,
         read = this.Read,
         createdAt = this.CreatedAt,
@@ -133,6 +137,12 @@ fun DatabaseMessage?.toChatMessage(): ChatMessage? {
         DisableFreeText = this@toChatMessage.disableFreeText
         SingleChoices = this@toChatMessage.singleChoices
         Actions = this@toChatMessage.actions
+        Product = try {
+            gson.fromJson(this@toChatMessage.product, ru.iqchannels.sdk.schema.Product::class.java)
+        } catch (e: Exception) {
+            null
+        }
+        ProductOfferState = this@toChatMessage.productOfferState
         Received = this@toChatMessage.received
         Read = this@toChatMessage.read
         CreatedAt = this@toChatMessage.createdAt

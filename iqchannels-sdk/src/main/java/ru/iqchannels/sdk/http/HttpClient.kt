@@ -25,6 +25,7 @@ import ru.iqchannels.sdk.rels.Rels
 import ru.iqchannels.sdk.schema.ChannelsQuery
 import ru.iqchannels.sdk.schema.ChatStatusRequest
 import ru.iqchannels.sdk.schema.ChatEvent
+import ru.iqchannels.sdk.schema.ProductForm
 import ru.iqchannels.sdk.schema.ChatEventQuery
 import ru.iqchannels.sdk.schema.ChatMessage
 import ru.iqchannels.sdk.schema.ChatMessageForm
@@ -310,11 +311,60 @@ class HttpClient(
 	): HttpRequest {
 		val path = "/clients/events/status_chat"
 		val input = ChatStatusRequest(clientId, statusChat)
+		val type: TypeToken<ru.iqchannels.sdk.schema.Response<Any>> =
+			object : TypeToken<ru.iqchannels.sdk.schema.Response<Any>>() {}
 
 		return post(
 			path,
 			input,
-			null,
+			type,
+			object : HttpCallback<ru.iqchannels.sdk.schema.Response<Any>> {
+				override fun onResult(result: ru.iqchannels.sdk.schema.Response<Any>?) {
+					callback.onResult(null)
+				}
+
+				override fun onException(exception: Exception) {
+					callback.onException(exception)
+				}
+			})
+	}
+
+	// Products
+	fun acceptProduct(
+		form: ProductForm,
+		callback: HttpCallback<Void>
+	): HttpRequest {
+		val path = "/chats/messages/accept_product"
+		val type: TypeToken<ru.iqchannels.sdk.schema.Response<Any>> =
+			object : TypeToken<ru.iqchannels.sdk.schema.Response<Any>>() {}
+
+		return post(
+			path,
+			form,
+			type,
+			object : HttpCallback<ru.iqchannels.sdk.schema.Response<Any>> {
+				override fun onResult(result: ru.iqchannels.sdk.schema.Response<Any>?) {
+					callback.onResult(null)
+				}
+
+				override fun onException(exception: Exception) {
+					callback.onException(exception)
+				}
+			})
+	}
+
+	fun declineProduct(
+		form: ProductForm,
+		callback: HttpCallback<Void>
+	): HttpRequest {
+		val path = "/chats/messages/decline_product"
+		val type: TypeToken<ru.iqchannels.sdk.schema.Response<Any>> =
+			object : TypeToken<ru.iqchannels.sdk.schema.Response<Any>>() {}
+
+		return post(
+			path,
+			form,
+			type,
 			object : HttpCallback<ru.iqchannels.sdk.schema.Response<Any>> {
 				override fun onResult(result: ru.iqchannels.sdk.schema.Response<Any>?) {
 					callback.onResult(null)

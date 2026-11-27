@@ -12,8 +12,10 @@ import android.text.Spanned
 import android.text.method.LinkMovementMethod
 import android.text.style.URLSpan
 import android.text.util.Linkify
+import android.util.TypedValue
 import android.view.MotionEvent
 import android.view.View
+import android.widget.Button
 import android.view.ViewGroup
 import androidx.constraintlayout.widget.ConstraintLayout
 import android.view.textclassifier.TextClassificationManager
@@ -44,6 +46,8 @@ import ru.iqchannels.sdk.schema.Action
 import ru.iqchannels.sdk.schema.ChatMessage
 import ru.iqchannels.sdk.schema.ChatPayloadType
 import ru.iqchannels.sdk.schema.FileValidState
+import ru.iqchannels.sdk.schema.Product
+import ru.iqchannels.sdk.schema.ProductOfferState
 import ru.iqchannels.sdk.schema.Rating
 import ru.iqchannels.sdk.schema.RatingPollClientAnswerInput
 import ru.iqchannels.sdk.schema.RatingState
@@ -249,6 +253,8 @@ internal class OtherMessageViewHolder(
 				rvButtons.visibility = View.GONE
 				clDropdownBtns.visibility = View.GONE
 				rvCardButtons.visibility = View.GONE
+				llProductButtons.visibility = View.GONE
+				llProductButtons.removeAllViews()
 				ratingPoll.root.visibility = View.GONE
 				changeSegment.root.visibility = View.GONE
 
@@ -467,6 +473,11 @@ internal class OtherMessageViewHolder(
 				actionsAdapter.setItems(message.Actions)
 				rvCardButtons.adapter = actionsAdapter
 				rvCardButtons.visibility = View.VISIBLE
+			} else if (message.Payload == ChatPayloadType.PRODUCT
+				&& message.Product != null
+				&& message.ProductOfferState == ProductOfferState.PENDING
+			) {
+				renderProductButtons(message)
 			}
 
 			binding.root.setOnLongClickListener {
@@ -474,6 +485,79 @@ internal class OtherMessageViewHolder(
 				true
 			}
 		}
+
+	private fun renderProductButtons(message: ChatMessage) = with(binding) {
+		val product = message.Product ?: return
+		llProductButtons.removeAllViews()
+
+		val acceptText = if (product.PeriodicPaymentPrice == 0L) {
+			IQChannelsLanguage.iqChannelsLanguage.productAcceptFree
+		} else {
+			IQChannelsLanguage.iqChannelsLanguage.productAcceptPrice
+				.replace("{{price}}", product.PeriodicPaymentPrice.toString())
+				.replace("{{period}}", productPeriodName(product.PeriodicPaymentType))
+		}
+		val declineText = IQChannelsLanguage.iqChannelsLanguage.productDecline
+
+		llProductButtons.addView(
+			createProductButton(acceptText) {
+				(bindingAdapter as? ChatMessagesAdapter)?.onProductClicked(
+					bindingAdapterPosition,
+					true
+				)
+			}
+		)
+		llProductButtons.addView(
+			createProductButton(declineText) {
+				(bindingAdapter as? ChatMessagesAdapter)?.onProductClicked(
+					bindingAdapterPosition,
+					false
+				)
+			}
+		)
+		llProductButtons.visibility = View.VISIBLE
+	}
+
+	private fun productPeriodName(periodicPaymentType: String?): String {
+		return when (periodicPaymentType) {
+			"year" -> "год"
+			"month" -> "месяц"
+			"day" -> "день"
+			else -> ""
+		}
+	}
+
+	private fun createProductButton(text: String, onClick: () -> Unit): Button {
+		val button = Button(binding.root.context)
+		button.layoutParams = LinearLayout.LayoutParams(
+			LinearLayout.LayoutParams.MATCH_PARENT,
+			LinearLayout.LayoutParams.WRAP_CONTENT
+		).apply {
+			setMargins(0, UiUtils.toPx(5), 0, 0)
+		}
+		button.minHeight = 0
+		button.minimumHeight = 0
+		button.setPadding(0, UiUtils.toPx(8), 0, UiUtils.toPx(8))
+		button.setBackgroundStyle(
+			IQStyles.iqChannelsStyles?.singleChoiceBtnStyles?.backgroundButton,
+			IQStyles.iqChannelsStyles?.singleChoiceBtnStyles?.borderButton,
+			R.color.color_single_choice_btn,
+			R.color.color_single_choice_btn_border,
+			1,
+			4f
+		)
+		button.setTextColor(
+			ContextCompat.getColor(binding.root.context, R.color.light_text_color)
+		)
+		button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+		button.applyIQStyles(IQStyles.iqChannelsStyles?.singleChoiceBtnStyles?.textButton)
+		button.isAllCaps = false
+		button.elevation = 0f
+		button.stateListAnimator = null
+		button.text = text
+		button.setOnClickListener { onClick() }
+		return button
+	}
 
 	private fun syncReplyAndTextWidths(parentWidth: Int) = with(binding) {
 		val widthSpec = View.MeasureSpec.makeMeasureSpec(
