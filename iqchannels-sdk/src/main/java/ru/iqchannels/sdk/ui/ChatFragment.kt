@@ -15,6 +15,7 @@ import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
+import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
@@ -2086,12 +2087,14 @@ class ChatFragment : Fragment() {
 		}
 
 		private var activeCopyPopup: PopupMenu? = null
+		private var copyPopupAnchor: View? = null
 
 		override fun onMessageLongClick(message: ChatMessage, anchor: View) {
 			if (!message.System) {
 				if (message.Text != null) {
 					activeCopyPopup?.dismiss()
-					val popup = PopupMenu(anchor.context, anchor)
+					val popupAnchor = clampedMenuAnchor(anchor) ?: return
+					val popup = PopupMenu(popupAnchor.context, popupAnchor)
 
 					popup.menu.add(0, 1, 1, IQChannelsLanguage.iqChannelsLanguage.copy)
 
@@ -2123,12 +2126,45 @@ class ChatFragment : Fragment() {
 						if (activeCopyPopup === popup) {
 							activeCopyPopup = null
 						}
+						removeCopyPopupAnchor()
 					}
 
 					activeCopyPopup = popup
 					popup.show()
 				}
 			}
+		}
+
+		private fun clampedMenuAnchor(anchor: View): View? {
+			val rect = Rect()
+			if (!anchor.getGlobalVisibleRect(rect) || rect.isEmpty) {
+				return null
+			}
+			if (rect.width() == anchor.width && rect.height() == anchor.height) {
+				return anchor
+			}
+
+			val root = view as? ViewGroup ?: return anchor
+			val rootLocation = IntArray(2)
+			root.getLocationOnScreen(rootLocation)
+
+			val popupAnchor = View(root.context)
+			popupAnchor.visibility = View.INVISIBLE
+			val layoutParams = FrameLayout.LayoutParams(rect.width(), rect.height())
+			layoutParams.gravity = Gravity.TOP or Gravity.START
+			layoutParams.leftMargin = rect.left - rootLocation[0]
+			layoutParams.topMargin = rect.top - rootLocation[1]
+			popupAnchor.layoutParams = layoutParams
+			root.addView(popupAnchor)
+			copyPopupAnchor = popupAnchor
+			return popupAnchor
+		}
+
+		private fun removeCopyPopupAnchor() {
+			copyPopupAnchor?.let { anchor ->
+				(anchor.parent as? ViewGroup)?.removeView(anchor)
+			}
+			copyPopupAnchor = null
 		}
 
 		override fun fileUploadException(errorMessage: String?) {
