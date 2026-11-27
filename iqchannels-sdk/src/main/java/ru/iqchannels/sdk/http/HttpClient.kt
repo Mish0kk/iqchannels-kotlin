@@ -23,6 +23,7 @@ import ru.iqchannels.sdk.app.AdvancedUnreadResult
 import ru.iqchannels.sdk.domain.models.ChatType
 import ru.iqchannels.sdk.rels.Rels
 import ru.iqchannels.sdk.schema.ChannelsQuery
+import ru.iqchannels.sdk.schema.ChatStatusRequest
 import ru.iqchannels.sdk.schema.ChatEvent
 import ru.iqchannels.sdk.schema.ChatEventQuery
 import ru.iqchannels.sdk.schema.ChatMessage
@@ -285,6 +286,30 @@ class HttpClient(
 	): HttpRequest {
 		val path = "/push/channel/hcm/$channel"
 		val input = PushTokenInput(token)
+
+		return post(
+			path,
+			input,
+			null,
+			object : HttpCallback<ru.iqchannels.sdk.schema.Response<Any>> {
+				override fun onResult(result: ru.iqchannels.sdk.schema.Response<Any>?) {
+					callback.onResult(null)
+				}
+
+				override fun onException(exception: Exception) {
+					callback.onException(exception)
+				}
+			})
+	}
+
+	// Chat status
+	fun clientsEventsStatusChat(
+		clientId: Long,
+		statusChat: String,
+		callback: HttpCallback<Void>
+	): HttpRequest {
+		val path = "/clients/events/status_chat"
+		val input = ChatStatusRequest(clientId, statusChat)
 
 		return post(
 			path,

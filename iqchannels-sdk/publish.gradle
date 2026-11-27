@@ -1,6 +1,6 @@
 apply plugin: 'maven-publish'
 
-version '2.5.2'
+version '2.5.3'
 group 'ru.iqstore'
 
 Properties properties = new Properties()

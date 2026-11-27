@@ -1012,6 +1012,8 @@ class ChatFragment : Fragment() {
 		super.onStart()
 		offerWatcher?.resetGate()
 
+		IQChannels.setChatActive(true)
+
 		SecureScreenController.acquire(activity?.window)
 
 		iqchannelsListenerCancellable = IQChannels.addListener(object : IQChannelsListener {
@@ -1065,9 +1067,16 @@ class ChatFragment : Fragment() {
 
 		lmState = (recycler?.layoutManager as? LinearLayoutManager)?.onSaveInstanceState()
 
+		IQChannels.setChatActive(false)
+
 		clearMessages()
 		clearMoreMessages()
 		super.onStop()
+	}
+
+	override fun onHiddenChanged(hidden: Boolean) {
+		super.onHiddenChanged(hidden)
+		IQChannels.setChatActive(!hidden)
 	}
 
 	override fun onSaveInstanceState(outState: Bundle) {

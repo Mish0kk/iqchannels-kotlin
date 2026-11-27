@@ -1,5 +1,7 @@
 package ru.iqchannels.sdk.app
 
+import android.app.Activity
+import android.app.Application
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -154,6 +156,10 @@ object IQChannels {
 	private var pushTokenAttempt = 0
 	private var pushTokenRequest: HttpRequest? = null
 
+	// Chat status
+	private val chatStatusTracker = ChatStatusTracker()
+	private var appLifecycleCallbacksRegistered = false
+
 	// Unread
 	private var unread = 0
 	private var unreadAttempt = 0
@@ -294,6 +300,8 @@ object IQChannels {
 		}
 		database = DatabaseInstance.getDatabase(context)
 		messageDao = database?.messageDao()
+
+		registerAppLifecycleCallbacks(context)
 	}
 
 	private fun initAnalyticsContext(context: Context) {
@@ -310,6 +318,8 @@ object IQChannels {
 			"IQChannels", Context.MODE_PRIVATE
 		)
 		preferences?.let { ru.iqchannels.sdk.analytics.AnalyticsIdentity.attachPreferences(it) }
+
+		registerAppLifecycleCallbacks(context)
 	}
 
 	fun configureClient(config: IQChannelsConfig) {
@@ -378,6 +388,7 @@ object IQChannels {
 	private fun clear() {
 		clearAuth()
 		clearPushTokenState()
+		chatStatusTracker.reset()
 		clearUnread()
 		clearMessages()
 		clearMoreMessages()
@@ -574,6 +585,7 @@ object IQChannels {
 				execute { listener.authComplete(auth) }
 			}
 			sendPushToken()
+			chatStatusTracker.onAuthorized()
 			getChatSettings()
 			if (advancedUnreadListeners.isNotEmpty()) {
 				listenToAdvancedUnread()
@@ -824,6 +836,47 @@ object IQChannels {
 		pushTokenAttempt = 0
 		pushTokenRequest = null
 		IQLog.d(TAG, "Cleared push token state")
+	}
+
+	internal fun httpClient(): HttpClient? {
+		return client
+	}
+
+	internal fun setChatActive(active: Boolean) {
+		chatStatusTracker.setChatActive(active)
+	}
+
+	private fun registerAppLifecycleCallbacks(context: Context) {
+		if (appLifecycleCallbacksRegistered) {
+			return
+		}
+		val application = context.applicationContext as? Application ?: return
+		appLifecycleCallbacksRegistered = true
+
+		val startedActivities = java.util.concurrent.atomic.AtomicInteger(0)
+		application.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
+			override fun onActivityStarted(activity: Activity) {
+				if (startedActivities.incrementAndGet() == 1) {
+					chatStatusTracker.setAppInForeground(true)
+				}
+			}
+
+			override fun onActivityStopped(activity: Activity) {
+				if (startedActivities.decrementAndGet() == 0) {
+					chatStatusTracker.setAppInForeground(false)
+				}
+			}
+
+			override fun onActivityCreated(activity: Activity, savedInstanceState: android.os.Bundle?) {}
+
+			override fun onActivitySaveInstanceState(activity: Activity, outState: android.os.Bundle) {}
+
+			override fun onActivityResumed(activity: Activity) {}
+
+			override fun onActivityPaused(activity: Activity) {}
+
+			override fun onActivityDestroyed(activity: Activity) {}
+		})
 	}
 
 	private fun sendPushToken() {

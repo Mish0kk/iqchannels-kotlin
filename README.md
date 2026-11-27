@@ -48,11 +48,11 @@ allprojects {
 }
 ```
 
-5. Добавьте зависимосить `implementation 'ru.iqstore:iqchannels-sdk-2:2.5.2'` в `build.gradle` модуля приложения.
+5. Добавьте зависимосить `implementation 'ru.iqstore:iqchannels-sdk-2:2.5.3'` в `build.gradle` модуля приложения.
 ```build.gradle
 dependencies {
     implementation fileTree(dir: 'libs', include: ['*.jar'])   
-    implementation 'ru.iqstore:iqchannels-sdk-2:2.5.2'
+    implementation 'ru.iqstore:iqchannels-sdk-2:2.5.3'
     // etc...
 }
 ```
@@ -1638,23 +1638,23 @@ AAR и опубликует его в Nexus с версией вида `<вет�
 1. Поднимите рантайм-версию в `IQChannels.kt`:
 
    ```kotlin
-   const val SDK_VERSION = "2.4.9"
+   const val SDK_VERSION = "2.5.3"
    ```
 
 2. Закоммитьте и влейте изменение в `master`.
 
-3. Создайте в GitLab тег с **тем же** номером (`2.4.9`) — через UI
+3. Создайте в GitLab тег с **тем же** номером (`2.5.3`) — через UI
    (Repository → Tags → New tag) или из консоли:
 
    ```bash
-   git tag 2.4.9
-   git push origin 2.4.9
+   git tag 2.5.3
+   git push origin 2.5.3
    ```
 
    Именно создание тега запускает prod-пайплайн. Версия опубликованного
    артефакта берётся из имени тега.
 
-4. CI соберёт AAR, опубликует его в Nexus как релиз `2.4.9` и пришлёт
+4. CI соберёт AAR, опубликует его в Nexus как релиз `2.5.3` и пришлёт
    уведомление в Telegram.
 
 > Версию тега и `SDK_VERSION` нужно держать одинаковыми: номер тега
