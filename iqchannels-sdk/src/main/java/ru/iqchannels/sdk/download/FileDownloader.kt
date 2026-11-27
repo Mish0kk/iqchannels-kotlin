@@ -6,6 +6,10 @@ import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import androidx.annotation.RequiresApi
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import ru.iqchannels.sdk.app.IQChannels
+import java.io.File
 
 object FileDownloader {
 
@@ -22,6 +26,52 @@ object FileDownloader {
 			contentResolver.openOutputStream(it)?.use { outputStream ->
 				outputStream.write(fileContent)
 			}
+		}
+	}
+
+	fun downloadFile(url: String): ByteArray? {
+		val client = OkHttpClient.Builder()
+			.apply {
+				if (IQChannels.sslBypassEnabled) {
+					sslSocketFactory(IQChannels.sslBypassContext.socketFactory, IQChannels.trustAllManager)
+					hostnameVerifier { _, _ -> true }
+				}
+			}
+			.build()
+		val builder = Request.Builder().url(url)
+		IQChannels.getCurrentToken()?.let { token ->
+			builder.addHeader("Cookie", "client-session=$token")
+		}
+		val request = builder.build()
+
+		return try {
+			client.newCall(request).execute().use { response ->
+				if (response.isSuccessful) {
+					response.body?.bytes()
+				} else {
+					null
+				}
+			}
+		} catch (e: Exception) {
+			e.printStackTrace()
+			null
+		}
+	}
+
+	fun writePreviewFile(context: Context, fileName: String, fileContent: ByteArray): File? {
+		val dir = File(context.cacheDir, "files")
+		if (!dir.exists() && !dir.mkdirs()) {
+			return null
+		}
+
+		val safeName = fileName.replace(Regex("[/\\\\]"), "_")
+		val file = File(dir, safeName)
+		return try {
+			file.writeBytes(fileContent)
+			file
+		} catch (e: Exception) {
+			e.printStackTrace()
+			null
 		}
 	}
 }

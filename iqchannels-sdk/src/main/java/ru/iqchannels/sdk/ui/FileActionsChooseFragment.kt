@@ -1,33 +1,33 @@
 package ru.iqchannels.sdk.ui
 
 import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.webkit.MimeTypeMap
 import android.widget.TextView
 import android.widget.Toast
 import androidx.annotation.RequiresApi
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import okhttp3.OkHttpClient
-import okhttp3.Request
 import ru.iqchannels.sdk.R
-import ru.iqchannels.sdk.app.IQChannels
 import ru.iqchannels.sdk.app.SecureDialogController
-import ru.iqchannels.sdk.download.FileDownloader.saveFileToDownloads
+import ru.iqchannels.sdk.download.FileDownloader
 import ru.iqchannels.sdk.localization.IQChannelsLanguage
 import ru.iqchannels.sdk.ui.Colors.textColor
+import java.io.File
 
 class FileActionsChooseFragment : BottomSheetDialogFragment() {
 
@@ -79,9 +79,7 @@ class FileActionsChooseFragment : BottomSheetDialogFragment() {
 		tvSaveFile.setTextColor(textColor())
 
 		tvOpenFile.setOnClickListener {
-			val i = Intent(Intent.ACTION_VIEW)
-			i.setData(Uri.parse(url))
-			context?.startActivity(i)
+			openFile(url, fileName)
 			dismiss()
 		}
 
@@ -107,6 +105,53 @@ class FileActionsChooseFragment : BottomSheetDialogFragment() {
 		}
 	}
 
+	private fun openFile(url: String?, fileName: String?) {
+		if (url == null || fileName == null) {
+			return
+		}
+		val context = context ?: return
+
+		CoroutineScope(Dispatchers.IO).launch {
+			val errorMessage = IQChannelsLanguage.iqChannelsLanguage.fileSavedError
+			val content = FileDownloader.downloadFile(url)
+			val file = content?.let { FileDownloader.writePreviewFile(context, fileName, it) }
+
+			withContext(Dispatchers.Main) {
+				if (file == null) {
+					Toast.makeText(context, errorMessage, Toast.LENGTH_LONG).show()
+				} else {
+					showFilePreview(context, file)
+				}
+			}
+		}
+	}
+
+	private fun showFilePreview(context: Context, file: File) {
+		val authority = String.format("%s.iqchannels.fileprovider", context.packageName)
+		val uri = FileProvider.getUriForFile(context, authority, file)
+		val intent = Intent(Intent.ACTION_VIEW).apply {
+			setDataAndType(uri, fileMimeType(file.name))
+			addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+		}
+
+		try {
+			context.startActivity(intent)
+		} catch (e: ActivityNotFoundException) {
+			Toast.makeText(context, IQChannelsLanguage.iqChannelsLanguage.fileSavedError, Toast.LENGTH_LONG).show()
+		}
+	}
+
+	private fun fileMimeType(fileName: String): String {
+		val extension = fileName.substringAfterLast('.', "")
+		if (extension.isEmpty()) {
+			return "application/octet-stream"
+		}
+
+		val mimeType = MimeTypeMap.getSingleton()
+			.getMimeTypeFromExtension(extension.lowercase())
+		return mimeType ?: "application/octet-stream"
+	}
+
 	@RequiresApi(Build.VERSION_CODES.Q)
 	override fun onRequestPermissionsResult(
 		requestCode: Int,
@@ -129,33 +174,13 @@ class FileActionsChooseFragment : BottomSheetDialogFragment() {
 		val errorMessage = IQChannelsLanguage.iqChannelsLanguage.fileSavedError
 
 		CoroutineScope(Dispatchers.IO).launch {
-			try {
-				val client = OkHttpClient.Builder()
-					.apply {
-						if (IQChannels.sslBypassEnabled) {
-							sslSocketFactory(IQChannels.sslBypassContext.socketFactory, IQChannels.trustAllManager)
-							hostnameVerifier { _, _ -> true }
-						}
-					}
-					.build()
-				val request = Request.Builder().url(url!!).build()
-				val response = client.newCall(request).execute()
-
-				if (response.isSuccessful) {
-					val fileContent = response.body?.bytes()
-					if (fileContent != null) {
-						saveFileToDownloads(context, fileName!!, fileContent)
-						withContext(Dispatchers.Main) {
-							Toast.makeText(context, successMessage, Toast.LENGTH_LONG).show()
-						}
-					}
-				} else {
-					withContext(Dispatchers.Main) {
-						Toast.makeText(context, errorMessage, Toast.LENGTH_LONG).show()
-					}
+			val fileContent = url?.let { FileDownloader.downloadFile(it) }
+			if (fileContent != null && fileName != null) {
+				FileDownloader.saveFileToDownloads(context, fileName, fileContent)
+				withContext(Dispatchers.Main) {
+					Toast.makeText(context, successMessage, Toast.LENGTH_LONG).show()
 				}
-			} catch (e: Exception) {
-				e.printStackTrace()
+			} else {
 				withContext(Dispatchers.Main) {
 					Toast.makeText(context, errorMessage, Toast.LENGTH_LONG).show()
 				}
