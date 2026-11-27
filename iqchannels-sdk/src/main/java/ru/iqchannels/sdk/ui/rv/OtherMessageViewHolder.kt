@@ -78,7 +78,7 @@ interface RatingPollListener {
 		pollId: Long,
 		callback: HttpCallback<Void>
 	)
-	fun onRatingPollFinished(value: Int?)
+	fun onRatingPollFinished(rating: Rating, value: Int?): Boolean
 	fun onRatingRenderQuestion()
 }
 
@@ -538,10 +538,22 @@ internal class OtherMessageViewHolder(
 		)
 	}
 
-	override fun onRatingPollFinished(value: Int?) {
-		if (value != null) {
-			(bindingAdapter as? ChatMessagesAdapter)?.onRatePollClicked(bindingAdapterPosition, value)
+	override fun onRatingPollFinished(rating: Rating, value: Int?): Boolean {
+		val position = bindingAdapterPosition
+		if (position == RecyclerView.NO_POSITION) {
+			return false
 		}
+
+		val adapter = bindingAdapter as? ChatMessagesAdapter
+		val message = adapter?.messageForPosition(position)
+		if (message?.Rating !== rating) {
+			return false
+		}
+
+		if (value != null) {
+			adapter?.onRatePollClicked(position, value)
+		}
+		return true
 	}
 
 	override fun onRatingRenderQuestion() {

@@ -545,6 +545,10 @@ internal class RatingPollViewHolder(
 	}
 
 	private fun finishPoll() {
+		if (listener?.onRatingPollFinished(rating, null) != true) {
+			return
+		}
+
 		hideAllQuestionLayouts()
 
 		if (poll.FeedbackThanks) {
@@ -565,10 +569,13 @@ internal class RatingPollViewHolder(
 	}
 
 	private fun hidePoll() {
+		if (listener?.onRatingPollFinished(rating, rating.Value) != true) {
+			return
+		}
+
 		binding.thanksFeedbackLayout.root.visibility = View.GONE
 		binding.root.visibility = View.GONE
 		rating.State = RatingState.FINISHED
-		listener?.onRatingPollFinished(rating.Value)
 		listener?.onRatingRenderQuestion()
 	}
 

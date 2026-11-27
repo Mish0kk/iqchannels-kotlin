@@ -337,18 +337,28 @@ internal class ChatMessagesAdapter(
 		return HtmlCompat.fromHtml(html, HtmlCompat.FROM_HTML_MODE_LEGACY)
 	}
 
+	internal fun messageForPosition(position: Int): ChatMessage? {
+		if (position == RecyclerView.NO_POSITION) {
+			return null
+		}
+		if (position < 0 || position >= messages.size) {
+			return null
+		}
+		return messages[position]
+	}
+
 	fun onUploadCancelClicked(position: Int) {
-		val message = messages[position]
+		val message = messageForPosition(position) ?: return
 		iqchannels.cancelUpload(message)
 	}
 
 	fun onUploadRetryClicked(position: Int) {
-		val message = messages[position]
+		val message = messageForPosition(position) ?: return
 		iqchannels.sendFile(message, 0, false)
 	}
 
 	fun onRateDown(position: Int, value: Int) {
-		val message = messages[position]
+		val message = messageForPosition(position) ?: return
 		val rating = message.Rating ?: return
 		if (rating.Sent) {
 			return
@@ -359,7 +369,7 @@ internal class ChatMessagesAdapter(
 	}
 
 	fun onRateClicked(position: Int, value: Int) {
-		val message = messages[position]
+		val message = messageForPosition(position) ?: return
 		val rating = message.Rating ?: return
 		if (rating.Sent) {
 			return
@@ -373,7 +383,7 @@ internal class ChatMessagesAdapter(
 	}
 
 	fun onRatePollClicked(position: Int, value: Int) {
-		val message = messages[position]
+		val message = messageForPosition(position) ?: return
 		val rating = message.Rating ?: return
 		if (rating.Sent) {
 			return
