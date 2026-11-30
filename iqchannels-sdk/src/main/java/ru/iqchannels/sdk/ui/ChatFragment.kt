@@ -4,7 +4,6 @@
  */
 package ru.iqchannels.sdk.ui
 
-import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.ClipData
@@ -57,6 +56,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.core.os.BundleCompat
 import androidx.core.os.bundleOf
 import androidx.core.view.isVisible
@@ -245,11 +245,6 @@ class ChatFragment : Fragment() {
 	private var cameraTempFile: File? = null
 	private var selectedFile: File? = null
 	private var replyingMessage: ChatMessage? = null
-
-	private val requestAllPermissions =
-		registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { _ ->
-			showAttachChooser(false)
-		}
 
 	private val requestPickImageFromFiles =
 		registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
@@ -1503,28 +1498,6 @@ class ChatFragment : Fragment() {
 
 	// Attach
 	private fun showAttachChooser() {
-		val permissions = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-			arrayOf(
-				Manifest.permission.READ_MEDIA_IMAGES,
-				Manifest.permission.READ_MEDIA_VIDEO
-			)
-		} else {
-			arrayOf(
-				Manifest.permission.READ_EXTERNAL_STORAGE,
-				Manifest.permission.WRITE_EXTERNAL_STORAGE
-			)
-		}
-
-		if (ContextCompat.checkSelfPermission(
-				requireContext(),
-				permissions.first()
-			) == PackageManager.PERMISSION_DENIED
-		) {
-			requestAllPermissions.launch(permissions)
-
-			return
-		}
-
 		showAttachChooser(false)
 	}
 
@@ -1535,10 +1508,18 @@ class ChatFragment : Fragment() {
 			val intent = Intent(MediaStore.ACTION_IMAGE_CAPTURE)
 			try {
 				if (intent.resolveActivity(requireActivity().packageManager) != null) {
-					val tmpDir: File? = Environment.getExternalStorageDirectory()
+					val tmpDir = File(requireContext().cacheDir, "files")
+					if (!tmpDir.exists()) {
+						tmpDir.mkdirs()
+					}
 					val tmp = File.createTempFile("image", ".jpg", tmpDir)
 					tmp.deleteOnExit()
-					intent.putExtra(MediaStore.EXTRA_OUTPUT, Uri.fromFile(tmp))
+					val outputUri = FileProvider.getUriForFile(
+						requireContext(),
+						String.format("%s.iqchannels.fileprovider", requireContext().packageName),
+						tmp
+					)
+					intent.putExtra(MediaStore.EXTRA_OUTPUT, outputUri)
 					intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
 					intent.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
 					cameraTempFile = tmp
@@ -2148,14 +2129,22 @@ class ChatFragment : Fragment() {
 			val rootLocation = IntArray(2)
 			root.getLocationOnScreen(rootLocation)
 
+			val left = rect.left - rootLocation[0]
+			val top = rect.top - rootLocation[1]
+
 			val popupAnchor = View(root.context)
 			popupAnchor.visibility = View.INVISIBLE
 			val layoutParams = FrameLayout.LayoutParams(rect.width(), rect.height())
 			layoutParams.gravity = Gravity.TOP or Gravity.START
-			layoutParams.leftMargin = rect.left - rootLocation[0]
-			layoutParams.topMargin = rect.top - rootLocation[1]
+			layoutParams.leftMargin = left
+			layoutParams.topMargin = top
 			popupAnchor.layoutParams = layoutParams
 			root.addView(popupAnchor)
+			popupAnchor.measure(
+				View.MeasureSpec.makeMeasureSpec(rect.width(), View.MeasureSpec.EXACTLY),
+				View.MeasureSpec.makeMeasureSpec(rect.height(), View.MeasureSpec.EXACTLY)
+			)
+			popupAnchor.layout(left, top, left + rect.width(), top + rect.height())
 			copyPopupAnchor = popupAnchor
 			return popupAnchor
 		}

@@ -411,6 +411,10 @@ internal class MyMessageViewHolder(
 			itemClickListener.onMessageLongClick(message, myText)
 			true
 		}
+		myText.setOnLongClickListener {
+			itemClickListener.onMessageLongClick(message, myText)
+			true
+		}
 	}
 
 	private fun syncReplyAndTextWidths(parentWidth: Int) = with(binding) {

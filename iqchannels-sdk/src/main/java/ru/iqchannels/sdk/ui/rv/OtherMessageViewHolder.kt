@@ -484,11 +484,20 @@ internal class OtherMessageViewHolder(
 				itemClickListener.onMessageLongClick(message, otherText)
 				true
 			}
+			otherText.setOnLongClickListener {
+				itemClickListener.onMessageLongClick(message, otherText)
+				true
+			}
 		}
 
 	private fun renderProductButtons(message: ChatMessage) = with(binding) {
 		val product = message.Product ?: return
 		llProductButtons.removeAllViews()
+
+		val screenWidth = root.resources.displayMetrics.widthPixels
+		llProductButtons.layoutParams = llProductButtons.layoutParams.apply {
+			width = (screenWidth * 0.7f).toInt()
+		}
 
 		val acceptText = if (product.PeriodicPaymentPrice == 0L) {
 			IQChannelsLanguage.iqChannelsLanguage.productAcceptFree
