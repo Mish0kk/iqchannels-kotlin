@@ -50,19 +50,16 @@ class ImagePreviewFragment : DialogFragment() {
 		private const val ARG_SENDER_NAME = "ImagePreviewFragment#senderName"
 		private const val ARG_DATE = "ImagePreviewFragment#date"
 		private const val ARG_IMAGE_URL = "ImagePreviewFragment#imageUrl"
-		private const val ARG_MESSAGE = "ImagePreviewFragment#message"
 		fun newInstance(
 			senderName: String,
 			date: Date,
-			imageUrl: String,
-			message: String
+			imageUrl: String
 		): ImagePreviewFragment {
 			val fragment = ImagePreviewFragment()
 			val bundle = Bundle()
 			bundle.putString(ARG_SENDER_NAME, senderName)
 			bundle.putSerializable(ARG_DATE, date)
 			bundle.putString(ARG_IMAGE_URL, imageUrl)
-			bundle.putString(ARG_MESSAGE, message)
 			fragment.arguments = bundle
 			return fragment
 		}
@@ -103,7 +100,6 @@ class ImagePreviewFragment : DialogFragment() {
 		val tvDate = view.findViewById<TextView>(R.id.tv_date)
 		val ibBack = view.findViewById<ImageButton>(R.id.ib_back)
 		val ibSave = view.findViewById<ImageButton>(R.id.ib_save)
-		val tvMessage = view.findViewById<TextView>(R.id.tv_message)
 		val image = view.findViewById<ImageView>(R.id.iv_image)
 		val progressBar = view.findViewById<ProgressBar>(R.id.progress_bar)
 		val senderName = requireArguments().getString(ARG_SENDER_NAME)
@@ -113,12 +109,10 @@ class ImagePreviewFragment : DialogFragment() {
 			@Suppress("DEPRECATION")
 			requireArguments().getSerializable(ARG_DATE) as Date?
 		}
-		val message = requireArguments().getString(ARG_MESSAGE)
 		val imageUrl = requireArguments().getString(ARG_IMAGE_URL)
 		val fileName = Uri.parse(imageUrl).lastPathSegment
 		setDateText(tvDate, msgDate)
 		tvName.text = senderName
-		tvMessage.text = message
 		val glideUrl = GlideUrl(
 			imageUrl,
 			LazyHeaders.Builder()

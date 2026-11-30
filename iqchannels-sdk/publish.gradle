@@ -1,6 +1,9 @@
 apply plugin: 'maven-publish'
 
-version '2.5.3'
+// The version comes from CI (the get-version job). Local builds get an
+// obviously non-release placeholder, and publishing without VERSION is
+// refused below.
+version System.getenv("VERSION") ?: '0.0.0-LOCAL'
 group 'ru.iqstore'
 
 Properties properties = new Properties()

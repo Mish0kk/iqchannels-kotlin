@@ -2023,11 +2023,10 @@ class ChatFragment : Fragment() {
 
 			val imageUrl: String? = if (message.File != null) message.File?.imageUrl else ""
 			val date = message.Date
-			val msg = message.Text
 
-			if (senderName != null && imageUrl != null && date != null && msg != null) {
+			if (senderName != null && imageUrl != null && date != null) {
 				ImagePreviewFragment.newInstance(
-					senderName, date, imageUrl, msg
+					senderName, date, imageUrl
 				).show(parentFragmentManager, "ImagePreviewFragment")
 			}
 		}
@@ -2041,11 +2040,10 @@ class ChatFragment : Fragment() {
 
 			val imageUrl = file.imageUrl ?: file.Url
 			val date = message.Date
-			val msg = message.Text ?: ""
 
 			if (senderName != null && imageUrl != null && date != null) {
 				ImagePreviewFragment.newInstance(
-					senderName, date, imageUrl, msg
+					senderName, date, imageUrl
 				).show(parentFragmentManager, "ImagePreviewFragment")
 			}
 		}
