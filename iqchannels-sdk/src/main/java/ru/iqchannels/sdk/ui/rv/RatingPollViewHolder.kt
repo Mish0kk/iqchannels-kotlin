@@ -4,11 +4,13 @@ import android.os.Handler
 import android.os.Looper
 import android.text.Editable
 import android.text.TextWatcher
+import android.util.TypedValue
 import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
 import androidx.core.view.setMargins
 import androidx.core.view.setPadding
+import androidx.core.widget.TextViewCompat
 import androidx.recyclerview.widget.RecyclerView.ViewHolder
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.model.GlideUrl
@@ -181,19 +183,6 @@ internal class RatingPollViewHolder(
 		binding.radioGroup.removeAllViews()
 
 		question.Answers?.forEach { answer ->
-			IQStyles.iqChannelsStyles?.rating?.sentRating?.backgroundEnabled
-				?.let {
-					binding.buttonYes.setBackgroundDrawable(it, R.drawable.bg_button_rate)
-				}
-			binding.buttonYes.applyIQStyles(IQStyles.iqChannelsStyles?.rating?.sentRating?.textEnabled)
-
-			IQStyles.iqChannelsStyles?.rating?.sentRating?.backgroundDisabled
-				?.let {
-					binding.buttonNo.setBackgroundDrawable(it, R.drawable.bg_rating_poll_rounded_button)
-				}
-			binding.buttonNo.applyIQStyles(IQStyles.iqChannelsStyles?.rating?.sentRating?.textDisabled)
-
-
 			val button = Button(binding.root.context).apply {
 				text = answer.Text
 
@@ -206,12 +195,17 @@ internal class RatingPollViewHolder(
 				elevation = 0f
 				stateListAnimator = null
 				isAllCaps = false
+				minWidth = 0
+				minHeight = 0
+				includeFontPadding = false
+				setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+				setPadding(0, toPx(10), 0, toPx(10))
 
 				layoutParams = LinearLayout.LayoutParams(
 					LinearLayout.LayoutParams.MATCH_PARENT,
 					LinearLayout.LayoutParams.WRAP_CONTENT
 				).apply {
-					setMargins(0, 10, 0, 10)
+					setMargins(0, toPx(5), 0, 0)
 				}
 
 				setOnClickListener {
@@ -419,7 +413,6 @@ internal class RatingPollViewHolder(
 				text = i.toString()
 				isSingleLine = true
 
-
 				IQStyles.iqChannelsStyles?.rating?.scaleButton?.backgroundDisabled
 					?.let {
 						setBackgroundDrawable(it, R.drawable.bg_rating_poll_rounded_button)
@@ -429,6 +422,11 @@ internal class RatingPollViewHolder(
 				includeFontPadding = false
 				elevation = 0f
 				stateListAnimator = null
+				isAllCaps = false
+				minWidth = 0
+				minHeight = 0
+				setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+				setPadding(toPx(1), 0, toPx(1), 0)
 				setOnClickListener {
 					savePollResult(
 						question.Id,
@@ -452,26 +450,22 @@ internal class RatingPollViewHolder(
 
 					selectedButton = this
 				}
+
 				layoutParams = LinearLayout.LayoutParams(
 					0,
 					toPx(42)
 				).apply {
-					setPadding(15)
-					setMargins(0)
+					setMargins(toPx(2), 0, toPx(2), 0)
 					weight = 1f
 				}
 
-				IQStyles.iqChannelsStyles?.rating?.scaleButton?.backgroundDisabled
-					?.let {
-						layoutParams = LinearLayout.LayoutParams(
-							0,
-							toPx(42)
-						).apply {
-							setPadding(15)
-							setMargins(3)
-							weight = 1f
-						}
-					}
+				TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
+					this,
+					8,
+					14,
+					1,
+					TypedValue.COMPLEX_UNIT_SP
+				)
 			}
 			binding.pollQuestionScale.addView(button)
 		}
