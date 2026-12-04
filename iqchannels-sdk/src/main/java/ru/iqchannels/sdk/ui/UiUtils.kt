@@ -23,7 +23,10 @@ object UiUtils {
 		var maxValue = DEFAULT_RATING_MAX_VALUE
 		if (rating.State == RatingState.FINISHED && rating.RatingPoll != null) {
 			rating.RatingPoll?.Questions?.forEach { question ->
-				if (question.AsTicketRating == true && question.Type == PollOptionType.SCALE) {
+				if (
+					question.AsTicketRating == true &&
+					(question.Type == PollOptionType.SCALE || question.Type == PollOptionType.CES)
+				) {
 					maxValue = max(maxValue, question.Scale?.ToValue!!)
 				}
 			}

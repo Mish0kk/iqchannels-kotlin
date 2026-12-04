@@ -147,7 +147,7 @@ internal class RatingPollViewHolder(
 				renderStarsQuestion(question)
 			}
 
-			PollOptionType.SCALE -> {
+			PollOptionType.SCALE, PollOptionType.CES -> {
 				renderScaleQuestion(question)
 			}
 		}
@@ -163,7 +163,7 @@ internal class RatingPollViewHolder(
 					if (currentAnswer!!.Type == PollOptionType.STARS) {
 						rating.Value = currentAnswer!!.AnswerStars?.toInt()
 					}
-					if (currentAnswer!!.Type == PollOptionType.SCALE) {
+					if (currentAnswer!!.Type == PollOptionType.SCALE || currentAnswer!!.Type == PollOptionType.CES) {
 						rating.Value = currentAnswer!!.AnswerScale
 					}
 				}
@@ -430,7 +430,7 @@ internal class RatingPollViewHolder(
 				setOnClickListener {
 					savePollResult(
 						question.Id,
-						PollOptionType.SCALE,
+						question.Type,
 						null, null, null, i, null, question.AsTicketRating,
 					)
 

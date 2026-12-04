@@ -13,4 +13,6 @@ enum class PollOptionType {
 	FCR,
 	@SerializedName("scale")
 	SCALE,
+	@SerializedName("ces")
+	CES,
 }
