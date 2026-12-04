@@ -11,6 +11,7 @@ import android.widget.TextView
 import androidx.annotation.ColorRes
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.content.ContextCompat
+import androidx.core.text.HtmlCompat
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.model.GlideUrl
 import com.bumptech.glide.load.model.LazyHeaders
@@ -60,7 +61,9 @@ class ReplyMessageView @JvmOverloads constructor(
 
 		if (message.Text != null && message.Text?.isNotEmpty() == true) {
 			tvText.visibility = VISIBLE
-			tvText.text = message.Text
+			tvText.text = message.Text?.let {
+				HtmlCompat.fromHtml(it, HtmlCompat.FROM_HTML_MODE_LEGACY)
+			}
 		} else {
 			tvText.visibility = GONE
 		}
