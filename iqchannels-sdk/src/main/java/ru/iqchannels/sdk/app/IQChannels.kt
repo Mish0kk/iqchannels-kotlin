@@ -81,6 +81,7 @@ object IQChannels {
 
 	private const val TAG = "iqchannels"
 	private const val ANONYMOUS_TOKEN = "anonymous_token"
+	private const val READ_FLUSH_DELAY_MILLIS = 500L
 	const val SDK_VERSION = "2.4.8"
 
 	// Config and login
@@ -200,6 +201,7 @@ object IQChannels {
 	private var readAttempt = 0
 	private val readQueue: MutableSet<Long>
 	private var readRequest: HttpRequest? = null
+	private var readFlushRunnable: Runnable? = null
 
 	// Send queue
 	private var localId: Long = 0
@@ -1832,10 +1834,29 @@ object IQChannels {
 			listenToUnread()
 		}
 		readQueue.add(message.Id)
-		sendRead()
+		scheduleRead()
+	}
+
+	private fun scheduleRead() {
+		if (readFlushRunnable != null) {
+			return
+		}
+		val runnable = Runnable {
+			readFlushRunnable = null
+			sendRead()
+		}
+		readFlushRunnable = runnable
+		val handler = this.handler
+		if (handler != null) {
+			handler.postDelayed(runnable, READ_FLUSH_DELAY_MILLIS)
+		} else {
+			runnable.run()
+		}
 	}
 
 	private fun clearRead() {
+		readFlushRunnable?.let { handler?.removeCallbacks(it) }
+		readFlushRunnable = null
 		readRequest?.cancel()
 		readAttempt = 0
 		readRequest = null
