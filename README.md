@@ -413,6 +413,19 @@ ChatFragment принимает предзаполненная сообщени�
     )
 ```
 
+# Расположение панели "Оператор печатает..."
+Для изменения расположения панели, нужно указать параметр showBottomTypingBar в UIOptions при создании экземпляра класса (По умолчанию отображается в шапке чата):
+```kotlin
+    var showBottomTypingBar = true // Панель отображается над текстовым полем набора сообщения
+    showBottomTypingBar = false // Надпись "Оператор печатает..." в шапке чата и заменяет подзаголовок
+
+    // Example
+    IQChannels.configure(
+        this, 
+        IQChannelsConfig(address, channels, chatToOpen, logging, UIOptions(disableIMGConfirmationModal = true, showBottomTypingBar = showBottomTypingBar)),
+    )
+```
+
 # Пример JSON стилизации для передачи в SDK
 
 ```json
