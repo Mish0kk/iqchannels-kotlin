@@ -1985,25 +1985,23 @@ class ChatFragment : Fragment() {
 	}
 
 	private fun checkForUnreadMessages(messages: List<ChatMessage>): MutableList<ChatMessage>? {
-		var messagesMutable: MutableList<ChatMessage>? = null
-
-		messages.find { !it.My && !it.Read && it.Text?.isNotBlank() == true }?.let { firstUnreadMsg ->
-			val index = messages.indexOf(firstUnreadMsg)
-			if (index == lastUnreadMsgIndex) {
-				return@let
-			}
-
-			lastUnreadMsgIndex = index
-			messagesMutable = messages.toMutableList()
-			val newMsgHeader = ChatMessage().apply {
-				Read = true
-				System = true
-				NewMsgHeader = true
-				Date = Date()
-			}
-			messagesMutable?.add(index, newMsgHeader)
+		val firstUnreadMsg = messages.find { !it.My && !it.Read && it.Text?.isNotBlank() == true }
+		if (firstUnreadMsg == null) {
+			lastUnreadMsgIndex = -1
+			return null
 		}
 
+		val index = messages.indexOf(firstUnreadMsg)
+		lastUnreadMsgIndex = index
+
+		val messagesMutable = messages.toMutableList()
+		val newMsgHeader = ChatMessage().apply {
+			Read = true
+			System = true
+			NewMsgHeader = true
+			Date = Date()
+		}
+		messagesMutable.add(index, newMsgHeader)
 		return messagesMutable
 	}
 

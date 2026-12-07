@@ -1828,6 +1828,7 @@ object IQChannels {
 		if (message.Read) {
 			return
 		}
+		message.Read = true
 		CoroutineScope(Dispatchers.IO).launch {
 			val dbMessage = message.toDatabaseMessage().copy(read = true)
 			messageDao?.insertMessage(dbMessage)
