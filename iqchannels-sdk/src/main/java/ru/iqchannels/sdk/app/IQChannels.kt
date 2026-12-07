@@ -2071,6 +2071,9 @@ object IQChannels {
 		if (auth == null) {
 			return
 		}
+		if (message.Cancelled) {
+			return
+		}
 		if (message.UploadRequest != null) {
 			return
 		}
@@ -2185,6 +2188,10 @@ object IQChannels {
 		}
 		messageDelete(message)
 		message.UploadRequest?.cancel()
+		message.UploadRequest = null
+		message.Sending = false
+		message.Cancelled = true
+		sendingFile = false
 
 		for (listener in messageListeners) {
 			execute { listener.messageCancelled(message) }
@@ -2335,6 +2342,11 @@ object IQChannels {
 		sendingFile = false
 		message.UploadProgress = 0
 		message.UploadRequest = null
+
+		if (message.Cancelled) {
+			IQLog.i(TAG, "File message upload was cancelled")
+			return
+		}
 
 		// Resend after 3 seconds if there are less than 3 attempts
 		if(sendAttempt <= 3) {

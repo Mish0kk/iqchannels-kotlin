@@ -53,6 +53,7 @@ class ChatMessage {
 	// Local
 	var Sending = false
 	var System = false
+	var Cancelled = false
 	var Client: Client? = null
 	var User: User? = null
 	var File: UploadedFile? = null
