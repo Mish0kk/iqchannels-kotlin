@@ -15,6 +15,7 @@ import android.content.res.ColorStateList
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
 import android.graphics.Rect
+import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
@@ -44,7 +45,7 @@ import android.widget.HorizontalScrollView
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.PopupMenu
+import android.widget.PopupWindow
 import android.widget.ProgressBar
 import android.widget.RelativeLayout
 import android.widget.Space
@@ -561,9 +562,7 @@ class ChatFragment : Fragment() {
 
 			override fun onSwiped(position: Int) {
 				val chatMessage = adapter?.getItem(position) ?: return
-				replyingMessage = chatMessage
-				clReply?.showReplyingMessage(chatMessage)
-				clReply?.post { maybeScrollToBottomOnNewMessage() }
+				startReplying(chatMessage)
 			}
 		})
 
@@ -1733,6 +1732,12 @@ class ChatFragment : Fragment() {
 		replyingMessage = null
 	}
 
+	private fun startReplying(chatMessage: ChatMessage) {
+		replyingMessage = chatMessage
+		clReply?.showReplyingMessage(chatMessage)
+		clReply?.post { maybeScrollToBottomOnNewMessage() }
+	}
+
 	private fun hideSelectedFile() {
 		clFile?.visibility = View.GONE
 		selectedFilesWrap?.visibility = View.GONE
@@ -2063,51 +2068,96 @@ class ChatFragment : Fragment() {
 			}
 		}
 
-		private var activeCopyPopup: PopupMenu? = null
+		private var activeCopyPopup: PopupWindow? = null
 		private var copyPopupAnchor: View? = null
 
 		override fun onMessageLongClick(message: ChatMessage, anchor: View) {
-			if (!message.System) {
-				if (message.Text != null) {
-					activeCopyPopup?.dismiss()
-					val popupAnchor = clampedMenuAnchor(anchor) ?: return
-					val popup = PopupMenu(popupAnchor.context, popupAnchor)
+			if (message.System) {
+				return
+			}
 
-					popup.menu.add(0, 1, 1, IQChannelsLanguage.iqChannelsLanguage.copy)
+			activeCopyPopup?.dismiss()
+			val popupAnchor = clampedMenuAnchor(anchor) ?: return
+			showMessageActionsMenu(message, popupAnchor)
+		}
 
-					popup.setOnMenuItemClickListener { item ->
-						when (item.itemId) {
-							1 -> {
-								message.Text?.let { text ->
-									val clipboard =
-										requireContext().getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-									val clip = ClipData.newPlainText(text, text)
-									clipboard.setPrimaryClip(clip)
+		private fun showMessageActionsMenu(message: ChatMessage, anchor: View) {
+			val context = anchor.context
+			val content = LayoutInflater.from(context).inflate(R.layout.message_actions_menu, null)
+			val actionCopy = content.findViewById<View>(R.id.action_copy)
+			val actionReply = content.findViewById<View>(R.id.action_reply)
+			val divider = content.findViewById<View>(R.id.actions_divider)
+			content.findViewById<TextView>(R.id.tv_copy).text = IQChannelsLanguage.iqChannelsLanguage.copy
+			content.findViewById<TextView>(R.id.tv_reply).text = IQChannelsLanguage.iqChannelsLanguage.reply
 
-									val isXiaomi =
-										Build.MANUFACTURER.equals("xiaomi", ignoreCase = true)
-									val isBelowTiramisu =
-										Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
+			val canCopy = !message.Text.isNullOrEmpty()
+			val canReply = message.Id > 0
+			if (!canCopy && !canReply) {
+				removeCopyPopupAnchor()
+				return
+			}
+			actionCopy.isVisible = canCopy
+			actionReply.isVisible = canReply
+			divider.isVisible = canCopy && canReply
 
-									if (isBelowTiramisu || isXiaomi) {
-										tnwMsgCopied?.show()
-									}
-								}
-								true
-							}
-							else -> false
-						}
-					}
+			val menuWidth = context.resources.displayMetrics.widthPixels / 2
+			val popup = PopupWindow(content, menuWidth, ViewGroup.LayoutParams.WRAP_CONTENT, true)
+			popup.isOutsideTouchable = true
+			popup.setBackgroundDrawable(ColorDrawable())
+			popup.elevation = 8f
 
-					popup.setOnDismissListener {
-						if (activeCopyPopup === popup) {
-							activeCopyPopup = null
-						}
-						removeCopyPopupAnchor()
-					}
+			actionCopy.setOnClickListener {
+				popup.dismiss()
+				copyMessageText(message)
+			}
+			actionReply.setOnClickListener {
+				popup.dismiss()
+				startReplying(message)
+			}
+			popup.setOnDismissListener {
+				if (activeCopyPopup === popup) {
+					activeCopyPopup = null
+				}
+				removeCopyPopupAnchor()
+			}
 
-					activeCopyPopup = popup
-					popup.show()
+			activeCopyPopup = popup
+
+			content.measure(
+				View.MeasureSpec.makeMeasureSpec(menuWidth, View.MeasureSpec.EXACTLY),
+				View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+			)
+			val menuHeight = content.measuredHeight
+
+			val anchorLocation = IntArray(2)
+			anchor.getLocationOnScreen(anchorLocation)
+			val screenWidth = context.resources.displayMetrics.widthPixels
+			val screenHeight = context.resources.displayMetrics.heightPixels
+
+			var xOffset = if (message.My) anchor.width - menuWidth else 0
+			val left = (anchorLocation[0] + xOffset).coerceIn(0, screenWidth - menuWidth)
+			xOffset = left - anchorLocation[0]
+
+			val fitsBelow = anchorLocation[1] + anchor.height + menuHeight <= screenHeight
+			val yOffset = if (fitsBelow) 0 else -(anchor.height + menuHeight)
+
+			popup.showAsDropDown(anchor, xOffset, yOffset)
+		}
+
+		private fun copyMessageText(message: ChatMessage) {
+			message.Text?.let { text ->
+				val clipboard =
+					requireContext().getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+				val clip = ClipData.newPlainText(text, text)
+				clipboard.setPrimaryClip(clip)
+
+				val isXiaomi =
+					Build.MANUFACTURER.equals("xiaomi", ignoreCase = true)
+				val isBelowTiramisu =
+					Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
+
+				if (isBelowTiramisu || isXiaomi) {
+					tnwMsgCopied?.show()
 				}
 			}
 		}
