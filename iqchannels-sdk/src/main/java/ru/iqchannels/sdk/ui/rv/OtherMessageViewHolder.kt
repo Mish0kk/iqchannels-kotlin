@@ -733,11 +733,6 @@ internal class OtherMessageViewHolder(
 				rating.ratingRated.text = text
 				rating.ratingRated.applyIQStyles(IQStyles.iqChannelsStyles?.chat?.systemText)
 			}
-			RatingState.IGNORED -> {
-				rating.ratingRated.visibility = View.VISIBLE
-				rating.ratingRated.text = IQChannelsLanguage.iqChannelsLanguage.ratingStateIgnored
-				rating.ratingRated.applyIQStyles(IQStyles.iqChannelsStyles?.chat?.systemText)
-			}
 			RatingState.PENDING -> {
 				this.rating.ratingRate.visibility = View.VISIBLE
 				val value = msgRating.Value
