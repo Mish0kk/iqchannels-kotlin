@@ -308,6 +308,18 @@
                 android:visibility="gone"
                 />
         </RelativeLayout>
+
+        <TextView
+            android:id="@+id/tv_no_personal_manager"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_alignParentBottom="true"
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="16dp"
+            android:textColor="@color/other_name"
+            android:textSize="14sp"
+            android:visibility="gone"
+            tools:text="У вас нет персонального менеджера"/>
     </RelativeLayout>
 
     <androidx.constraintlayout.widget.ConstraintLayout

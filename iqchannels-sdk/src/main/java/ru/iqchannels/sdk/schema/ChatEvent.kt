@@ -18,6 +18,9 @@ class ChatEvent {
 	var UserId: Long? = null
 	var Messages: List<ChatMessage>? = null
 	var CreatedAt: Long = 0
+	var HasPersonalManager: Boolean? = null
+	var HasActivePmChat: Boolean? = null
+	var PersonalManagerTypeId: Long? = null
 
 	var NextChannelName: String? = null
 

@@ -7,4 +7,6 @@ class MultiChatsInfo {
 	var EnableForPersonalManagers: Boolean = false
 	var EnableChat: Boolean = true
 	var ChannelType: String? = null
+	var PersonalManagerChatAvailable: Boolean? = null
+	var PersonalManagerChatExists: Boolean? = null
 }

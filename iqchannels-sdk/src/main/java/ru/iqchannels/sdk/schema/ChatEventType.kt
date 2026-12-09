@@ -11,6 +11,8 @@ enum class ChatEventType {
 	CHAT_OPENED,
 	@SerializedName("chat_closed")
 	CHAT_CLOSED,
+	@SerializedName("personal_manager_changed")
+	PERSONAL_MANAGER_CHANGED,
 	@SerializedName("close-system-chat")
 	CLOSE_SYSTEM_CHAT,
 	@SerializedName("typing")

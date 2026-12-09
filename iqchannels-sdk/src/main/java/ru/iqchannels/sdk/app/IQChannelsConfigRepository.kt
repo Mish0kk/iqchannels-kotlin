@@ -81,14 +81,20 @@ internal object IQChannelsConfigRepository {
 								}
 
 								if (multiChatsInfo.EnableForPersonalManagers) {
-									channels.add(
-										Channel(
-											id = channel,
-											name = multiChatsInfo.ChannelName,
-											chatType = ChatType.PERSONAL_MANAGER,
-											iconColor = multiChatsInfo.ChannelIconColor
+									val pmChatKnown = multiChatsInfo.PersonalManagerChatExists ?: true
+									val hasPersonalManager =
+										(clientAuth.Client?.PersonalManagerId ?: 0) > 0 ||
+											(clientAuth.Client?.PersonalManagerGroupId ?: 0) > 0
+									if (pmChatKnown || hasPersonalManager) {
+										channels.add(
+											Channel(
+												id = channel,
+												name = multiChatsInfo.ChannelName,
+												chatType = ChatType.PERSONAL_MANAGER,
+												iconColor = multiChatsInfo.ChannelIconColor
+											)
 										)
-									)
+									}
 								}
 							}
 						}

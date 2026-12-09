@@ -10,6 +10,7 @@ import android.content.SharedPreferences
 import android.os.Handler
 import android.util.Log
 import android.webkit.MimeTypeMap
+import android.widget.Toast
 import com.google.gson.Gson
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineName
@@ -26,6 +27,7 @@ import ru.iqchannels.sdk.domain.models.ChatType
 import ru.iqchannels.sdk.localization.IQChannelsLanguage
 import ru.iqchannels.sdk.http.HttpCallback
 import ru.iqchannels.sdk.http.HttpClient
+import ru.iqchannels.sdk.http.HttpException
 import ru.iqchannels.sdk.http.HttpProgressCallback
 import ru.iqchannels.sdk.http.HttpRequest
 import ru.iqchannels.sdk.http.HttpSseListener
@@ -48,6 +50,7 @@ import ru.iqchannels.sdk.schema.ChatExceptionCode
 import ru.iqchannels.sdk.schema.ChatMessage
 import ru.iqchannels.sdk.schema.ChatMessageForm
 import ru.iqchannels.sdk.schema.ChatPayloadType
+import ru.iqchannels.sdk.schema.Client
 import ru.iqchannels.sdk.schema.ChatSettings
 import ru.iqchannels.sdk.schema.ChatSettingsQuery
 import ru.iqchannels.sdk.schema.ProductForm
@@ -62,6 +65,7 @@ import ru.iqchannels.sdk.schema.LanguageQuery
 import ru.iqchannels.sdk.schema.LanguageResponse
 import ru.iqchannels.sdk.schema.MaxIdQuery
 import ru.iqchannels.sdk.schema.RatingPollClientAnswerInput
+import ru.iqchannels.sdk.schema.ResponseError
 import ru.iqchannels.sdk.schema.UploadedFile
 import ru.iqchannels.sdk.schema.User
 import java.io.File
@@ -161,6 +165,11 @@ object IQChannels {
 	// Chat status
 	private val chatStatusTracker = ChatStatusTracker()
 	private var appLifecycleCallbacksRegistered = false
+
+	// Personal manager
+	internal var pmHasPersonalManager: Boolean? = null
+	internal var pmHasActiveChat: Boolean? = null
+	internal var pmChatExists: Boolean? = null
 
 	// Unread
 	private var unread = 0
@@ -307,6 +316,61 @@ object IQChannels {
 		registerAppLifecycleCallbacks(context)
 	}
 
+	private fun initPmState(client: Client?) {
+		pmHasPersonalManager =
+			(client?.PersonalManagerId ?: 0) > 0 || (client?.PersonalManagerGroupId ?: 0) > 0
+		pmHasActiveChat = client?.MultiChatsInfo?.PersonalManagerChatAvailable
+		pmChatExists = client?.MultiChatsInfo?.PersonalManagerChatExists
+	}
+
+	internal fun isPmInputBlocked(): Boolean {
+		if (pmHasPersonalManager != false) {
+			return false
+		}
+		return pmHasActiveChat != true
+	}
+
+	private fun personalManagerChanged(event: ChatEvent) {
+		val hasPm = event.HasPersonalManager ?: return
+		pmHasPersonalManager = hasPm
+		event.HasActivePmChat?.let {
+			pmHasActiveChat = it
+		}
+
+		val blocked = isPmInputBlocked()
+		IQLog.i(
+			TAG, String.format(
+				"Personal manager changed, hasPm=%b, hasActivePmChat=%s, blocked=%b",
+				hasPm, event.HasActivePmChat, blocked
+			)
+		)
+		for (listener in messageListeners) {
+			execute { listener.pmChatBlockedChanged(blocked, event.ChatId) }
+		}
+	}
+
+	private fun chatClosed(event: ChatEvent) {
+		val hasPm = event.HasPersonalManager ?: return
+		val currentChatId = messages?.firstOrNull()?.ChatId
+		if (currentChatId == null || currentChatId == event.ChatId) {
+			pmHasPersonalManager = hasPm
+			if (!hasPm) {
+				pmHasActiveChat = false
+			}
+		}
+
+		val blocked = isPmInputBlocked()
+		IQLog.i(
+			TAG, String.format(
+				"PM chat closed, chatId=%d, hasPm=%b, blocked=%b",
+				event.ChatId, hasPm, blocked
+			)
+		)
+		for (listener in messageListeners) {
+			execute { listener.pmChatBlockedChanged(blocked, event.ChatId) }
+		}
+	}
+
 	private fun initAnalyticsContext(context: Context) {
 		appContext = context.applicationContext
 		networkStateWatcher.start(context.applicationContext, onAvailable = {
@@ -411,6 +475,9 @@ object IQChannels {
 		client?.clearToken()
 		signupName = null
 		authFailed = false
+		pmHasPersonalManager = null
+		pmHasActiveChat = null
+		pmChatExists = null
 		IQLog.d(TAG, "Cleared auth")
 	}
 
@@ -576,6 +643,7 @@ object IQChannels {
 
 		client?.let { client ->
 			this.auth = auth
+			initPmState(auth.Client)
 			authAttempt = 0
 			client.setToken(auth.Session?.Token)
 			IQLog.i(
@@ -2293,9 +2361,45 @@ object IQChannels {
 		}
 	}
 
+	private fun isSendRejectedByServer(exception: Exception): Boolean {
+		if (exception is HttpException) {
+			return exception.code == 422
+		}
+		return false
+	}
+
+	private fun showSendRejectedError(exception: Exception) {
+		val text = try {
+			val body = exception.message?.substringAfter('\n')
+			Gson().fromJson(body, ResponseError::class.java)?.Text
+		} catch (e: Exception) {
+			null
+		}
+		if (text != null && appContext != null) {
+			execute {
+				Toast.makeText(appContext, text, Toast.LENGTH_LONG).show()
+			}
+		}
+		IQLog.e(TAG, String.format("Message send rejected by the server, exc=%s", exception))
+	}
+
 	private fun sendException(exception: Exception, form: ChatMessageForm, sendAttempt: Int) {
 		if (auth == null) {
 			IQLog.i(TAG, String.format("Failed to send a message, exc=%s", exception))
+			return
+		}
+
+		if (isSendRejectedByServer(exception)) {
+			showSendRejectedError(exception)
+			val existing = getMessageByLocalId(form.LocalId)
+			if (existing != null) {
+				existing.Error = true
+				existing.Sending = false
+				insertMessageToDatabase(existing)
+				for (listener in messageListeners) {
+					execute { listener.messageUpdated(existing) }
+				}
+			}
 			return
 		}
 
@@ -2337,6 +2441,18 @@ object IQChannels {
 	private fun sendFileException(exception: Exception, message: ChatMessage, sendAttempt: Int) {
 		if (auth == null) {
 			IQLog.i(TAG, String.format("Failed to send a file message, exc=%s", exception))
+			return
+		}
+
+		if (isSendRejectedByServer(exception)) {
+			showSendRejectedError(exception)
+			message.Error = true
+			message.Sending = false
+			message.UploadProgress = 0
+			insertMessageToDatabase(message)
+			for (listener in messageListeners) {
+				execute { listener.messageUpdated(message) }
+			}
 			return
 		}
 
@@ -2648,8 +2764,12 @@ object IQChannels {
 			ChatEventType.MESSAGE_READ -> messageRead(event)
 			ChatEventType.RATING_IGNORED -> ratingIgnored(event)
 			ChatEventType.TYPING -> messageTyping(event)
-			ChatEventType.CHAT_CLOSED -> systemChat = false
+			ChatEventType.CHAT_CLOSED -> {
+				systemChat = false
+				chatClosed(event)
+			}
 			ChatEventType.CLOSE_SYSTEM_CHAT -> systemChat = false
+			ChatEventType.PERSONAL_MANAGER_CHANGED -> personalManagerChanged(event)
 			ChatEventType.FILE_UPDATED -> fileUpdated(event)
 			ChatEventType.CHAT_SUBTITLE_CHANGED -> chatSubtitleChanged(event)
 			else -> IQLog.i(TAG, String.format("applyEvent: %s", event.Type))

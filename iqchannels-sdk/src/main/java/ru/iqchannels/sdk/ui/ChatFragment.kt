@@ -234,6 +234,9 @@ class ChatFragment : Fragment() {
 	private var sendText: EditText? = null
 	private var attachButton: ImageButton? = null
 	private var sendButton: ImageButton? = null
+	private var sendLayout: View? = null
+	private var tvNoPersonalManager: TextView? = null
+	private var currentChatId: Long? = null
 	private var clReply: ReplyMessageView? = null
 	private var clFile: FileMessageView? = null
 	private var selectedFilesWrap: LinearLayout? = null
@@ -572,6 +575,11 @@ class ChatFragment : Fragment() {
 		clFile?.setCloseBtnClickListener { hideSelectedFile() }
 
 		// Send.
+		sendLayout = view.findViewById(R.id.send)
+		tvNoPersonalManager = view.findViewById<TextView?>(R.id.tv_no_personal_manager)?.apply {
+			text = IQChannelsLanguage.iqChannelsLanguage.noPersonalManagerText
+			applyIQStyles(IQStyles.iqChannelsStyles?.chat?.systemText)
+		}
 		sendText = view.findViewById<EditText?>(R.id.sendText)?.apply {
 			applyIQStyles(IQStyles.iqChannelsStyles?.toolsToMessage?.textInput)
 
@@ -873,14 +881,23 @@ class ChatFragment : Fragment() {
 		authLayout?.visibility =
 			if (IQChannels.auth == null && IQChannels.authRequest != null && token != null) View.VISIBLE else View.GONE
 
-		if((IQChannels.auth?.Client?.PersonalManagerId == 0L && IQChannels.auth?.Client?.PersonalManagerGroupId == 0L) && chatType == ChatType.PERSONAL_MANAGER){
-			view?.findViewById<TextView?>(R.id.tv_title)?.apply {
-				text = IQChannelsLanguage.iqChannelsLanguage.titleErrorPm
-				applyIQStyles(IQStyles.iqChannelsStyles?.error?.titleError)
-			}
+		if (chatType == ChatType.PERSONAL_MANAGER) {
+			val hasPersonalManager = IQChannels.pmHasPersonalManager
+				?: IQChannels.auth?.Client?.let {
+					it.PersonalManagerId > 0L || it.PersonalManagerGroupId > 0L
+				}
+			if (hasPersonalManager == false && IQChannels.pmChatExists != true) {
+				view?.findViewById<TextView?>(R.id.tv_title)?.apply {
+					text = IQChannelsLanguage.iqChannelsLanguage.titleErrorPm
+					applyIQStyles(IQStyles.iqChannelsStyles?.error?.titleError)
+				}
 
-			showUnavailableView(IQChannelsLanguage.iqChannelsLanguage.textErrorPm)
-			return
+				showUnavailableView(IQChannelsLanguage.iqChannelsLanguage.textErrorPm)
+				return
+			}
+			setPmInputBlocked(IQChannels.isPmInputBlocked())
+		} else {
+			setPmInputBlocked(false)
 		}
 
 		if((chatType == ChatType.INFO || isInfoChat) && (IQChannels.infoChatSettings?.IsVisibleBlocker ?: false || isAnonim)){
@@ -1229,6 +1246,10 @@ class ChatFragment : Fragment() {
 			override fun ratingRenderQuestion() {
 				this@ChatFragment.maybeScrollToBottomOnNewMessage()
 			}
+
+			override fun pmChatBlockedChanged(blocked: Boolean, chatId: Long?) {
+				this@ChatFragment.pmChatBlockedChanged(blocked, chatId)
+			}
 		})
 	}
 
@@ -1248,6 +1269,7 @@ class ChatFragment : Fragment() {
 			return
 		}
 
+		currentChatId = messages.firstOrNull { !it.NewMsgHeader }?.ChatId
 		messagesLoaded = true
 		if (messages.isNotEmpty()) {
 			val lastMsg = messages[messages.size - 1]
@@ -1730,6 +1752,30 @@ class ChatFragment : Fragment() {
 	private fun hideReplying() {
 		clReply?.visibility = View.GONE
 		replyingMessage = null
+	}
+
+	private fun setPmInputBlocked(blocked: Boolean) {
+		if (blocked) {
+			sendLayout?.visibility = View.GONE
+			tvNoPersonalManager?.visibility = View.VISIBLE
+			hideReplying()
+			hideSelectedFile()
+		} else {
+			sendLayout?.visibility = View.VISIBLE
+			tvNoPersonalManager?.visibility = View.GONE
+		}
+	}
+
+	private fun pmChatBlockedChanged(blocked: Boolean, chatId: Long?) {
+		if (chatType != ChatType.PERSONAL_MANAGER) {
+			return
+		}
+		if (blocked && chatId != null && chatId != 0L &&
+			currentChatId != null && chatId != currentChatId
+		) {
+			return
+		}
+		setPmInputBlocked(blocked)
 	}
 
 	private fun startReplying(chatMessage: ChatMessage) {

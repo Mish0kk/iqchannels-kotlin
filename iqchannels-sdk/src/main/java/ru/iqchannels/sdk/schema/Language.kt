@@ -76,6 +76,8 @@ class Language {
     var productAcceptPrice: String = "Подключить продукт за {{price}}/{{period}}"
     @SerializedName("product_decline")
     var productDecline: String = "Отказаться"
+    @SerializedName("no_personal_manager_text")
+    var noPersonalManagerText: String = "У вас нет персонального менеджера"
     var reply: String = "Ответить"
     var resend: String = "Повторить отправку"
     var delete: String = "Удалить"
