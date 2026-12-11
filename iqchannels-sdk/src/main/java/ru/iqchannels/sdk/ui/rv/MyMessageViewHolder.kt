@@ -331,12 +331,12 @@ internal class MyMessageViewHolder(
 			clTextsMy.visibility = View.VISIBLE
 			myText.visibility = View.VISIBLE
 
-			val rawText = message.Text.orEmpty()
+		val rawText = message.Text.orEmpty()
 
-			val htmlText = HtmlCompat.fromHtml(
-				rawText,
-				HtmlCompat.FROM_HTML_MODE_LEGACY
-			)
+		val htmlText = HtmlCompat.fromHtml(
+		rawText.replace("\n", "<br>"),
+		HtmlCompat.FROM_HTML_MODE_LEGACY
+		)
 
 			val spannable = SpannableStringBuilder(htmlText)
 
@@ -376,7 +376,7 @@ internal class MyMessageViewHolder(
 			)
 
 			myText.minWidth = 0
-			myText.maxWidth = Int.MAX_VALUE
+			myText.maxWidth = (rootViewDimens.first * 0.7f).toInt()
 		}
 
 		// Reply message (attached message)
